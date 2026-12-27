@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f9ff">
+  <title>Cost Estimate | YK Associates</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPGRlZnM+PHBhdGggaWQ9ImJsYWRlIiBkPSJNMTguNSAxNy40QzkuOCAxNiA2IDEwIDggNUExOSAxOSAwIDAgMSAyNyAyQzE4IDUgMTYuNiAxMSAxOC41IDE3LjRaIi8+PC9kZWZzPgogIDx1c2UgaHJlZj0iI2JsYWRlIiBmaWxsPSIjMjg1ZGUwIi8+CiAgPHVzZSBocmVmPSIjYmxhZGUiIHRyYW5zZm9ybT0icm90YXRlKDkwIDIwIDIwKSIgZmlsbD0iIzcyOWRmZiIvPgogIDx1c2UgaHJlZj0iI2JsYWRlIiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgMjAgMjApIiBmaWxsPSIjZDUzNjUyIi8+CiAgPHVzZSBocmVmPSIjYmxhZGUiIHRyYW5zZm9ybT0icm90YXRlKDI3MCAyMCAyMCkiIGZpbGw9IiMxNzM5ODEiLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIzLjQiIGZpbGw9IiMxNzJjNTkiLz4KPC9zdmc+Cg==">
+  <style>:root {
+  color-scheme: light;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --canvas: #f2f5fc;
+  --ink: #142347;
+  --muted: #526281;
+  --line: #d9e2f2;
+  --navy: #172c59;
+  --blue: #2456d9;
+  --sky: #eaf0ff;
+  --white: #fff;
+  --red: #b52345;
+  --rose: #fff0f3;
+  --ease: cubic-bezier(.2,.7,.25,1);
+  --card-shadow: 0 1px 2px #1d367a0a, 0 10px 26px -18px #1d367a50;
+  color: var(--ink);
+  background: var(--canvas);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, dl, dd { margin: 0; }
+body {
+  min-height: 100vh;
+  background: radial-gradient(600px 430px at 0% 2%, #e0eaff 0%, transparent 100%),
+    radial-gradient(540px 390px at 100% 4%, #fce9ef 0%, transparent 100%);
+}
+svg { flex: none; vertical-align: middle; }
+button, input, select, textarea { font: inherit; color: inherit; min-width: 0; }
+button, a, select { cursor: pointer; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button, nav a { transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease), transform 160ms var(--ease); }
+button:active { transform: translateY(1px); }
+button { border: 0; padding: 0; background: none; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #285de0;
+  outline-offset: 3px;
+}
+[hidden] { display: none !important; }
+.wrap { width: min(1320px, calc(100% - 64px)); margin-inline: auto; }
+header {
+  position: sticky;
+  z-index: 6;
+  top: 0;
+  background: #f9fbff;
+  color: var(--navy);
+  border-bottom: 1px solid #dce5f5;
+  box-shadow: 0 4px 16px #172c5908;
+}
+@supports (backdrop-filter: blur(16px)) {
+  header { background: #f9fbffe0; backdrop-filter: blur(16px) saturate(130%); }
+}
+.bar, .brand, nav, nav a, .account, .heading, .actions, .project-meta,
+.breadcrumb, #status, .icon-button, .section-title, .editor-title, .rail-heading, .catalog-toolbar,
+.modal-head, .modal-actions, .open, .input-shell {
+  display: flex;
+  align-items: center;
+}
+.bar { display: grid; grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr); min-height: 72px; gap: 20px; }
+.brand { gap: 10px; font-size: 19px; letter-spacing: -.5px; font-weight: 700; white-space: nowrap; }
+.brand img { background: linear-gradient(#fff,#e9efff); padding: 5px; border-radius: 12px; width: 38px; height: 38px; box-shadow: inset 0 0 0 1px #d9e4fc, 0 2px 5px #214fbb16; }
+nav { gap: 2px; padding: 4px; border: 1px solid #dee6f6; border-radius: 40px; background: #e9effbda; box-shadow: inset 0 1px 2px #38539012; }
+nav a { gap: 8px; padding: 7px 14px; border-radius: 40px; color: var(--muted); font-weight: 610; white-space: nowrap; }
+nav a:hover { background: #f5f8ff; color: var(--blue); }
+nav a[aria-current] { color: var(--blue); background: linear-gradient(#fff,#f8faff); box-shadow: 0 1px 4px #19336b21, inset 0 0 0 1px #ffffff; }
+.account { gap: 12px; margin-left: auto; }
+.storage-label { color: #5d6d8b; font-size: 12px; white-space: nowrap; }
+.avatar { display: grid; place-items: center; background: #e5edff; color: var(--navy); border-radius: 50%; width: 33px; height: 33px; font-weight: 700; font-size: 12px; }
+.icon-button { width: 36px; height: 36px; border-radius: 8px; justify-content: center; color: var(--muted); flex: none; }
+.icon-button:hover, .text-button:hover { background: var(--sky); color: var(--navy); }
+header .icon-button { color: #526281; }
+header .icon-button:hover { background: #e8efff; color: var(--blue); }
+
+main { padding-block: 31px 42px; }
+.breadcrumb { gap: 8px; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.breadcrumb a:hover { text-decoration: underline; }
+.heading { justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.heading > div:first-child { min-width: 0; }
+h1 { font-size: clamp(26px,3vw,39px); letter-spacing: -.045em; line-height: 1.12; overflow-wrap: anywhere; }
+h2 { font-size: 16px; letter-spacing: -.018em; }
+.project-page-head .heading { margin-bottom: 16px; }
+.project-meta { gap: 11px; margin-top: 9px; }
+#status { gap: 5px; color: var(--muted); font-size: 12px; }
+.sample { background: #eaf0ff; color: var(--navy); border-radius: 20px; padding: 3px 8px; font-size: 11px; font-weight: 650; }
+.actions { gap: 8px; flex-wrap: wrap; }
+.primary, .outline, .danger, .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 7px 13px;
+  font-weight: 650;
+}
+.primary { background: linear-gradient(#3368ee,#204ecc); color: white; border: 1px solid #2452ce; box-shadow: inset 0 1px #ffffff35, 0 3px 9px #244fc033; }
+.primary:hover { background: #1945bd; }
+.outline { background: linear-gradient(#fff,#f6f9ff); border: 1px solid #ced9ee; box-shadow: inset 0 1px #fff, 0 1px 2px #19346c0c; }
+.outline:hover { background: var(--sky); border-color: #9fb6ea; }
+.danger { color: white; background: #b52345; }
+.danger:hover { background: #911834; }
+.text-button { color: var(--blue); }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 17px; box-shadow: var(--card-shadow); }
+.tile { width: 35px; height: 35px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--sky); color: var(--blue); flex: none; }
+.tile.material { background: #eaf1ff; color: #254fbe; }
+.tile.installation { background: var(--rose); color: var(--red); }
+.count { display: inline-block; font-size: 12px; font-weight: 650; padding: 2px 8px; background: #e9effd; color: #456094; border-radius: 14px; margin-left: 3px; }
+
+.project-details { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.18fr); gap: 15px; margin-bottom: 16px; }
+.project-detail-card { padding: 13px 16px 16px; min-width: 0; background: linear-gradient(150deg,#fff 55%,#f1f6ff); }
+.project-detail-card.quotation { background: linear-gradient(150deg,#fff 55%,#fff5f8); }
+.project-detail-card .tile { width: 30px; height: 30px; }
+.project-detail-card .field > input { min-height: 38px; font-size: 14px; font-weight: 510; }
+.project-detail-card input::placeholder { color: var(--muted); opacity: 1; }
+.contact-fields, .quotation-fields { display: grid; gap: 9px 12px; margin-top: 10px; }
+.contact-fields { grid-template-columns: 1fr; }
+.contact-fields .field { display: grid; grid-template-columns: 90px minmax(0,1fr); align-items: center; gap: 8px; }
+.contact-fields .field > input { margin: 0; }
+.quotation-fields { grid-template-columns: minmax(0,1fr) minmax(0,.63fr); }
+.quotation-fields > :first-child { grid-column: 1 / -1; }
+.estimate-layout { display: grid; grid-template-columns: clamp(166px,18%,220px) minmax(0,1fr); gap: 15px; align-items: start; }
+.empty-estimate { grid-template-columns: minmax(0,1fr); }
+.item-rail { padding: 14px 10px 10px; position: sticky; top: 86px; }
+.rail-heading { padding: 0 7px 12px; }
+.item-list { display: grid; gap: 4px; max-height: min(55vh,480px); overflow: auto; scrollbar-gutter: stable; }
+.item-entry { display: flex; justify-content: space-between; align-items: start; gap: 6px; width: 100%; border: 1px solid transparent; border-radius: 8px; padding: 9px 7px; text-align: left; }
+.item-entry:hover { background: #f0f4ff; }
+.item-entry[aria-pressed=true] { background: #eaf0ff; border-color: #c4d4f8; }
+.item-entry[aria-pressed=true] strong { color: var(--blue); }
+.item-entry strong, .item-entry small { display: block; overflow-wrap: anywhere; }
+.item-entry strong { font-size: 12.5px; line-height: 1.35; }
+.item-entry small { font-size: 11px; color: var(--muted); }
+.item-entry small:empty { display: none; }
+.item-amount { font-size: 11px; color: var(--blue); font-weight: 650; padding-top: 2px; white-space: nowrap; }
+.add-item { width: 100%; color: var(--blue); margin-top: 10px; }
+.mobile-items { display: none; }
+.item-editor { display: grid; gap: 13px; min-width: 0; }
+.editor-card { padding: 16px 20px; }
+.section-title { gap: 9px; }
+.editor-title { justify-content: space-between; gap: 7px; }
+.details { position: relative; z-index: 1; }
+.fields, .detail-fields { display: grid; gap: 10px; margin-top: 12px; }
+.fields { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.measurement-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.detail-fields { grid-template-columns: 1fr 1fr; }
+.cost-columns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.cost-section { min-width: 0; padding: 16px 20px 12px; display: flex; flex-direction: column; }
+.cost-section + .cost-section { border-left: 1px solid var(--line); background: linear-gradient(180deg,#fdfaff,#fff 32%); }
+.cost-section .section-title { min-height: 36px; }
+.pricing-fields { display: grid; container-type: inline-size; gap: 7px; padding-block: 12px; }
+.pricing-heading, .field.price-field {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(76px,94px) 80px minmax(112px,130px);
+  align-items: center;
+  gap: 4px 8px;
+}
+.pricing-heading span { grid-column: -2; text-align: right; color: var(--muted); font-size: 11px; font-weight: 620; }
+.price-field > label { margin: 0; overflow-wrap: anywhere; }
+.price-field .input-shell { min-height: 36px; }
+.price-field .input-shell input { min-height: 34px; padding: 4px 7px; text-align: right; }
+.rate-field .input-shell { grid-column: 2 / span 2; max-width: 120px; }
+.price-field .field-error { grid-column: 2 / -1; margin: 0; }
+.calculated-cost {
+  grid-column: -2;
+  display: grid;
+  place-items: center end;
+  min-height: 36px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sky);
+  color: var(--navy);
+  text-align: right;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 390px) {
+  .pricing-heading, .field.price-field { grid-template-columns: minmax(0,.82fr) minmax(96px,.9fr) minmax(0,1.25fr); column-gap: 6px; }
+  .price-field > label, .price-field .field-error { grid-column: 1 / -1; }
+  .rate-field .input-shell { grid-column: 1 / span 2; }
+}
+.margin-toggle {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-width: 80px;
+  min-height: 36px;
+  padding: 3px;
+  border: 1px solid #c7d3ed;
+  border-radius: 999px;
+  background: linear-gradient(180deg,#dde7fc,#f4f7ff);
+  box-shadow: inset 0 1px 3px #234ca221, 0 1px 0 #fff;
+}
+.margin-toggle > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.field .margin-toggle > label {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.margin-toggle > input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: 1px; }
+.margin-toggle > input:checked + label { color: #1946bd; font-weight: 760; }
+.margin-toggle > input[value="inr"]:checked + label { color: var(--red); }
+.margin-thumb {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: 999px;
+  background: linear-gradient(180deg,#fff,#fffC 50%,#eaf1ff);
+  box-shadow: inset 0 0 0 1px #fff, 0 1px 4px #1d408d38;
+  transition: transform 200ms var(--ease), background-color 180ms var(--ease);
+  pointer-events: none;
+}
+.margin-toggle > input[value="inr"]:checked ~ .margin-thumb {
+  transform: translateX(100%);
+  background: linear-gradient(180deg,#fff,#fff7f9 50%,#ffdfeb);
+}
+.variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.variant-entry { display:flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; text-align: left; background: #f3f6fe; border: 1px solid var(--line); padding: 6px 9px; border-radius: 7px; font-size: 12px; overflow-wrap: anywhere; }
+.variant-entry[aria-pressed=true] { background: var(--sky); border-color: #9db6f2; }
+.variant-entry:hover { background: var(--sky); }
+.variant-entry b { color: var(--blue); }
+.field { display: block; min-width: 0; font-weight: 620; font-size: 13px; }
+.field label { display: block; margin-bottom: 6px; }
+.input-shell, .field > input, .remarks-field textarea, .spec-field input, .search-box, #item-select {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #cbd7eb;
+  border-radius: 8px;
+  background: #fafcff;
+}
+.input-shell:focus-within, .search-box:focus-within { outline: 2px solid #285de0; outline-offset: 1px; background: white; }
+.input-shell input, .search-box input { width: 100%; padding: 8px 9px; min-height: 40px; border: 0; outline: 0; background: transparent; font-size: 14px; font-weight: 500; }
+.input-shell input::placeholder, .spec-field input::placeholder, .remarks-field textarea::placeholder { color: #5c6c89; opacity: 1; }
+.remarks-field textarea { display: block; resize: vertical; padding: 8px 9px; font-size: 16px; font-weight: 500; }
+.input-shell:has(input[aria-invalid=true]) { border-color: #b52345; background: #fff7f7; }
+.fixed-unit { padding-right: 9px; color: var(--muted); }
+.field-error { color: #b52345; margin-top: 4px; font-weight: 500; font-size: 11px; }
+.field-error:empty { display: none; }
+.section-total, .item-total { display:flex; justify-content:space-between; align-items:center; gap: 8px; }
+.section-total { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.section-total b { color: var(--ink); }
+.item-total { padding: 12px 20px; background: linear-gradient(120deg,#f0f5ff,#e9f0ff); border-top: 1px solid #d1def8; border-radius: 0 0 16px 16px; color: var(--navy); flex-wrap: wrap; }
+.item-total b { font-size: 19px; }
+.group-total { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 8px; border-top: 1px solid #cad8f4; }
+.estimate-summary { background: linear-gradient(125deg,#14264e,#1e438b); box-shadow: inset 0 1px #ffffff24, 0 7px 20px -12px #172c59bf; color: #f7faff; border-radius: 17px; padding: 12px 20px; }
+.estimate-summary dl { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.estimate-summary dt { color: #dce7ff; font-size: 12px; }
+.estimate-summary dd { font-weight: 650; overflow-wrap: anywhere; font-size: 19px; }
+.estimate-summary .grand-price { color: white; }
+#error:not(:empty) { color: #ffdbd6; margin-top: 8px; font-size: 12px; }
+.picker { position: relative; }
+.picker-toggle { padding: 0 8px; height: 39px; color: var(--muted); }
+.choices, .choice-message { position: absolute; z-index: 4; inset: calc(100% + 5px) 0 auto; background: white; border: 1px solid #cbd7eb; border-radius: 9px; box-shadow: 0 10px 26px #1a306626; padding: 5px; margin: 0; }
+.choices { list-style: none; max-height: 220px; overflow: auto; }
+.choices li { padding: 8px 9px; border-radius: 5px; overflow-wrap: anywhere; cursor: pointer; }
+.choices li:hover, .choices [aria-selected=true] { background: var(--sky); }
+.choice-message { padding: 9px; color: var(--muted); font-weight: 500; }
+.catalog-heading p { color: var(--muted); margin-top: 8px; }
+.catalog-heading #status { margin-top: 6px; }
+.catalog-panel { max-width: 1080px; }
+.catalog-toolbar { padding: 16px 20px; justify-content: space-between; gap: 9px; flex-wrap: wrap; }
+.search-box { display: flex; gap: 2px; align-items: center; max-width: 285px; padding-left: 9px; color: var(--muted); }
+.catalog-entry, .project { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 20px; border-top: 1px solid var(--line); text-align: left; }
+.catalog-entry:hover, .project:hover { background: #f5f8ff; }
+.catalog-entry:last-child, .project:last-child { border-radius: 0 0 14px 14px; }
+.catalog-text { flex: 1; min-width: 150px; }
+.catalog-text strong, .catalog-text small { display:block; overflow-wrap: anywhere; }
+.catalog-text small { color: var(--muted); margin-top: 2px; }
+.spec-tags { display:flex; justify-content: end; gap: 5px; min-width: 0; }
+.spec-tags > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px; background: #edf2fd; color: #455b8e; padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+.toolbar { padding: 16px 20px; }
+.open { flex: 1; min-width: 0; text-align: left; gap: 12px; }
+.open small { display: block; color: var(--muted); margin-top: 4px; }
+.open strong { overflow-wrap: anywhere; }
+.open b { margin-left: auto; color: var(--blue); text-align: right; }
+.open em { font-style: normal; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.footnote { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-top: 12px; font-size: 13px; }
+.empty { display: grid; justify-items: center; text-align: center; gap: 9px; padding: 32px 15px; color: var(--muted); }
+.empty h2 { color: var(--ink); }
+#status:empty { display:none; }
+.inline #status { margin-top: 6px; }
+[data-staff]:not(.staff-ready) nav, [data-staff]:not(.staff-signed-in) .account,
+[data-staff]:not(.staff-ready) .account [data-action="help"] { display: none; }
+.staff-card { width: min(100%,420px); margin: clamp(20px,8vh,84px) auto 30px; padding: clamp(20px,5vw,32px); }
+.staff-card h1 { font-size: clamp(25px,5vw,34px); }
+.staff-card > p { margin-top: 8px; color: var(--muted); }
+.staff-card form { display: grid; gap: 14px; margin-top: 22px; }
+.staff-card .primary { justify-content: center; min-height: 44px; }
+.staff-card .primary:disabled { opacity: .55; cursor: default; }
+.staff-card > .outline { margin-top: 16px; }
+.staff-card .login-error { color: var(--red); }
+.staff-link { margin-top: 12px; }
+.staff-list { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow: auto; }
+.staff-member { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-block: 10px; border-top: 1px solid var(--line); }
+.staff-member span, .staff-member small { display: block; overflow-wrap: anywhere; color: var(--muted); }
+.staff-role-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.staff-role-controls select { min-height: 38px; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
+.staff-role-controls button:disabled { opacity: .55; cursor: default; }
+#approval-count { margin-left: 4px; }
+dialog, #popup { border: 1px solid var(--line); color: var(--ink); background: #fefeff; border-radius: 17px; box-shadow: 0 14px 45px #152b6730; }
+dialog { width: min(480px,calc(100% - 28px)); padding: 20px; }
+dialog::backdrop { background: #19284a80; }
+.modal-head, .modal-actions { justify-content: space-between; gap: 10px; }
+.modal-head { margin-bottom: 13px; }
+.modal-head h2 { font-size: 21px; }
+.modal-actions { justify-content: flex-end; margin-top: 15px; }
+dialog p { color: var(--muted); margin-block: 5px 12px; }
+.field > input { display: block; margin-top: 6px; padding: 8px 10px; font-size: 16px; }
+.spec-editor { margin-block: 16px 10px; }
+.spec-editor h3 { font-size: 14px; }
+.spec-editor p { font-size: 13px; }
+.spec-field { display: flex; gap: 5px; align-items: center; margin-bottom: 8px; }
+.spec-field input { padding: 7px 9px; font-size: 16px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; margin: 14px 0; }
+legend, fieldset label { font-weight: 630; }
+fieldset label { display: block; padding: 4px 0; }
+fieldset label span { display: block; color: var(--muted); font-size: 12px; margin-left: 24px; font-weight: 500; }
+fieldset input { accent-color: var(--blue); margin-right: 7px; }
+#popup { position: fixed; z-index: 10; min-width: 166px; max-width: min(330px,92vw); max-height: 50vh; overflow: auto; padding: 5px; }
+#popup button { display: flex; align-items: center; gap: 7px; text-align: left; width: 100%; padding: 8px; border-radius: 6px; overflow-wrap: anywhere; }
+#popup button:hover { background: var(--sky); }
+.red { color: #b52345; }
+#toast:not(:empty) { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: 94%; width: max-content; z-index: 11; color: white; background: #172c59; border-radius: 8px; box-shadow: 0 3px 18px #172c5942; padding: 10px 15px; pointer-events: none; }
+
+@media (max-width: 1120px) {
+  .wrap { width: calc(100% - 36px); }
+  .estimate-layout { gap: 11px; }
+  .item-entry { flex-direction: column; gap: 2px; }
+}
+@media (max-width: 900px) {
+  .bar { gap: 18px; }
+  .storage-label { display: none; }
+  .cost-section { padding-inline: 11px; }
+}
+@media (max-width: 780px) {
+  .cost-columns { grid-template-columns: 1fr; }
+  .cost-section + .cost-section { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 740px) {
+  header { position: relative; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 9px; }
+  nav { order: 3; width: 100%; justify-content: space-around; overflow: auto; }
+  nav a { justify-content: center; }
+  .item-rail { top: 16px; }
+}
+@media (max-width: 610px) {
+  .wrap { width: calc(100% - 24px); }
+  .bar { min-height: 0; flex-wrap: wrap; gap: 8px; padding-block: 9px 7px; }
+  .brand { font-size: 17px; }
+  .brand img { width: 32px; height: 32px; }
+  nav { order: 3; width: 100%; overflow: auto; }
+  nav a { font-size: 13px; padding: 8px 9px; }
+  nav svg { width: 15px; }
+  .avatar { display: none; }
+  main { padding-block: 18px 28px; }
+  .heading { flex-wrap: wrap; margin-bottom: 15px; gap: 11px; }
+  .actions { gap: 6px; }
+  .actions button { font-size: 12px; padding-inline: 8px; }
+  .actions svg { width: 15px; }
+  .estimate-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .item-rail { position: static; display:flex; align-items: end; gap: 8px; padding: 10px; }
+  .item-list, .rail-heading { display: none; }
+  .mobile-items { display: block; width: 100%; font-size: 12px; font-weight: 620; }
+  #item-select { display:block; padding-inline: 7px; font-size: 16px; }
+  .add-item { width: auto; min-width: max-content; margin: 0; min-height: 42px; }
+  .project-details { grid-template-columns: 1fr; gap: 10px; }
+  .project-detail-card { padding: 12px; }
+  .margin-toggle { min-height: 52px; min-width: 96px; }
+  .price-field .input-shell, .calculated-cost { min-height: 44px; }
+  .price-field .input-shell input { min-height: 42px; }
+  .editor-card { padding: 12px; }
+  .detail-fields { grid-template-columns: 1fr; }
+  .estimate-summary dl { grid-template-columns: 1fr 1fr; }
+  .estimate-summary dl > :last-child { grid-column: 1 / -1; }
+  .input-shell input, .project-detail-card .field > input { font-size: 16px; }
+  .catalog-toolbar { padding: 12px; }
+  .search-box { max-width: none; }
+  .catalog-entry, .project { padding: 10px 12px; gap: 7px; }
+  .catalog-text { min-width: 0; }
+  .spec-tags { display: none; }
+  .open .tile { display: none; }
+}
+@media (max-width: 380px) {
+  nav a { font-size: 12px; padding-inline: 6px; gap: 5px; }
+  nav svg { width: 13px; }
+  .contact-fields .field { grid-template-columns: 80px minmax(0,1fr); }
+  .contact-fields > :first-child { display: block; }
+  .contact-fields > :first-child > input { margin-top: 5px; }
+}
+@media (min-width: 1000px) and (max-height: 900px) {
+  .bar { min-height: 62px; }
+  main { padding-top: 20px; }
+  .project-page-head .heading { margin-bottom: 15px; }
+  .project-page-head h1 { font-size: 34px; }
+  .cost-section, .editor-card { padding-block: 11px; }
+  .project-details { margin-bottom: 12px; }
+  .cost-section .input-shell { min-height: 34px; }
+  .cost-section .input-shell input { min-height: 33px; }
+  .pricing-fields { gap: 5px; padding-block: 9px; }
+}
+@media (min-width: 980px) {
+  .quotation-fields .field { display: grid; grid-template-columns: minmax(max-content,.46fr) minmax(0,1fr); align-items: center; gap: 8px; }
+  .quotation-fields > :first-child { grid-template-columns: minmax(max-content,.28fr) minmax(0,1fr); }
+  .quotation-fields .field > input { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, nav a, .margin-thumb { transition: none; }
+  button:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .margin-thumb { display: none; }
+  .margin-toggle > input:checked + label { border: 2px solid Highlight; color: Highlight; }
+}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CiAgPGRlZnM+PHBhdGggaWQ9ImJsYWRlIiBkPSJNMTguNSAxNy40QzkuOCAxNiA2IDEwIDggNUExOSAxOSAwIDAgMSAyNyAyQzE4IDUgMTYuNiAxMSAxOC41IDE3LjRaIi8+PC9kZWZzPgogIDx1c2UgaHJlZj0iI2JsYWRlIiBmaWxsPSIjMjg1ZGUwIi8+CiAgPHVzZSBocmVmPSIjYmxhZGUiIHRyYW5zZm9ybT0icm90YXRlKDkwIDIwIDIwKSIgZmlsbD0iIzcyOWRmZiIvPgogIDx1c2UgaHJlZj0iI2JsYWRlIiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgMjAgMjApIiBmaWxsPSIjZDUzNjUyIi8+CiAgPHVzZSBocmVmPSIjYmxhZGUiIHRyYW5zZm9ybT0icm90YXRlKDI3MCAyMCAyMCkiIGZpbGw9IiMxNzM5ODEiLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjIwIiByPSIzLjQiIGZpbGw9IiMxNzJjNTkiLz4KPC9zdmc+Cg==" width="38" height="38" alt="">YK Associates</a>
+      <nav aria-label="Main">
+        <a href="#home" data-icon="home">Home</a>
+        <a href="#estimate" data-icon="sheet">Cost Estimate</a>
+        <a href="#materials" data-icon="box">Materials</a>
+      </nav>
+      <div class="account"><span class="storage-label">Local workspace</span>
+        <button class="icon-button" data-action="help" data-icon="help" aria-label="Help" title="Help"></button>
+        <span class="avatar" title="YK Associates">YK</span>
+        <button type="button" class="outline" id="retry-save" data-action="retry-save" hidden>Retry save</button>
+        <button type="button" class="outline" id="account-settings" data-action="account-settings" hidden>Settings<span id="approval-count" class="count" hidden></span></button>
+        <button type="button" class="outline staff-sign-out" data-action="sign-out" hidden>Log out</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="screen"></main>
+  <dialog aria-labelledby="modal-heading"></dialog>
+  <div id="popup" hidden></div>
+  <div id="toast" role="status"></div>
+  <noscript>Enable JavaScript to work with estimates.</noscript>
+<script>
+"use strict";
+
+globalThis.Costing = (() => {
+  const materialKeys = ["cost", "transport", "labour", "materialRate"];
+  const installationKeys = ["install", "accessories", "crew", "miscellaneous", "installRate"];
+  const keys = [...materialKeys, ...installationKeys];
+  const defaultPercentages = new Set(["labour", "transport", "materialRate", "installRate"]);
+  const isUnitPrice = key => key === "cost" || key === "install";
+  const isRate = (key, row) => !isUnitPrice(key) && (row[key + "Unit"] ? row[key + "Unit"] === "pct" : defaultPercentages.has(key));
+  const blank = () => Object.fromEntries(["name", ...keys].map(key => [key, ""]));
+  const quantityKeys = ["materialQuantity", "installationQuantity"];
+  const quantity = (row, type) => row[type + "Quantity"] ?? "1";
+  const measure = (row, type) => row[type + "Measure"]?.trim() || "lot";
+
+  function numberText(value) {
+    const text = String(value).trim();
+    const grouped = /^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d*)?$/;
+    return grouped.test(text) ? text.replaceAll(",", "") : text;
+  }
+
+  function quantityInThousandths(value) {
+    const text = numberText(value);
+    if (!/^(?:\d+\.?\d{0,3}|\.\d{1,3})$/.test(text)) return null;
+    const number = Number(text);
+    if (number <= 0 || number > 1000000) return null;
+    return BigInt(Math.round(number * 1000));
+  }
+
+  function validate(key, raw, method, row) {
+    const s = numberText(raw);
+    if (!s) return "";
+    if (!/^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(s)) return "Use a positive number or zero, with up to two decimal places.";
+    if (isRate(key, row) && method === "margin" && key.endsWith("Rate") && Number(s) >= 100) return "Gross margin must be below 100%.";
+    if (isRate(key, row) && Number(s) > 1000) return "Enter a percentage up to 1,000%.";
+    if (!isRate(key, row) && Number(s) >= 100000000) return "Enter an amount below ₹10 crore per field.";
+    return "";
+  }
+
+  // Keep full precision for section totals. Round the displayed breakdown separately.
+  function calculate(row, method) {
+    const errors = {};
+    function parse(key) {
+      const value = row[key] ?? "";
+      const error = validate(key, value, method, row);
+      if (error) errors[key] = error;
+      return error ? 0n : BigInt(Math.round(Number(numberText(value)) * 100));
+    }
+    /** @type {Record<string,bigint>} */
+    const values = Object.fromEntries(keys.map(key => [key,parse(key)]));
+    const materialQuantity = quantityInThousandths(quantity(row, "material"));
+    const installationQuantity = quantityInThousandths(quantity(row, "installation"));
+    const quantityError = "Enter a quantity from 0.001 to 1,000,000, with up to 3 decimals.";
+    if (materialQuantity == null) errors.materialQuantity = quantityError;
+    if (installationQuantity == null) errors.installationQuantity = quantityError;
+    const scale = 10000n;
+    const amountScale = 1000n * scale;
+    const amounts = {};
+    const roundPaise = (numerator, denominator = amountScale) => (numerator + denominator / 2n) / denominator;
+
+    /** @param {string[]} sectionKeys @param {bigint|null} quantity */
+    function quoteSection(sectionKeys, quantity) {
+      if (quantity == null || sectionKeys.some(key => errors[key])) return null;
+      const rateKey = sectionKeys[0];
+      const charges = sectionKeys.slice(1, -1);
+      const marginKey = sectionKeys[sectionKeys.length - 1];
+      const base = values[rateKey] * quantity;
+      const chargeAmounts = charges.map(charge =>
+        isRate(charge,row) ? base * values[charge] : values[charge] * amountScale);
+      const subtotal = chargeAmounts.reduce((sum, charge) => sum + charge, base * scale);
+      const margin = values[marginKey];
+      const percentageMargin = isRate(marginKey,row);
+      const marginScale = percentageMargin ? (method === "margin" ? scale - margin : scale) : 1n;
+      const marginDenominator = amountScale * marginScale;
+      const marginNumerator = percentageMargin ? subtotal * margin : margin * marginDenominator;
+      const total = roundPaise(subtotal * marginScale + marginNumerator, marginDenominator);
+
+      if (total <= BigInt(Number.MAX_SAFE_INTEGER)) {
+        amounts[rateKey] = Number(roundPaise(base * scale));
+        charges.forEach((charge, index) => { amounts[charge] = Number(roundPaise(chargeAmounts[index])); });
+        amounts[marginKey] = Number(roundPaise(marginNumerator, marginDenominator));
+      }
+      return total;
+    }
+    const material = quoteSection(materialKeys, materialQuantity);
+    const installation = quoteSection(installationKeys, installationQuantity);
+    if (material == null || installation == null) return {errors, amounts, material: null, installation: null, selling: null};
+    const selling = material + installation;
+    if (!Number.isSafeInteger(Number(selling))) {
+      errors.materialQuantity = "The line total is too large. Check quantities and rates.";
+      return {errors, amounts, material: null, installation: null, selling: null};
+    }
+    return {errors, amounts, material: Number(material), installation: Number(installation), selling: Number(selling)};
+  }
+
+  function totals(results) {
+    let material = 0, installation = 0;
+    for (const result of results) {
+      if (result.selling == null) return null;
+      material += result.material;
+      installation += result.installation;
+    }
+    if (!Number.isSafeInteger(material + installation)) return null;
+    return {material, installation, selling: material + installation};
+  }
+
+  function demo() {
+    const rows = [
+      ["VRF Outdoor Unit", 185000, 5, 2, 15, 12000, 3500, 4500, 12],
+      ["Cassette AC Unit", 48000, 4, 2, 15, 4500, 1500, 2000, 10],
+      ["Copper Piping", 32000, 6, 3, 12, 6000, 2000, 3500, 10],
+      ["GI Ducting", 65000, 8, 4, 15, 8500, 2500, 5000, 12],
+      ["Duct Insulation", 18000, 5, 2, 10, 3200, 800, 2000, 10],
+      ["Air Diffuser", 12500, 4, 2, 12, 2000, 500, 1500, 10]
+    ].map(([name, cost, labour, transport, materialRate, install, accessories, crew, installRate]) =>
+      Object.fromEntries(Object.entries({name,cost,labour,transport,materialRate,install,accessories,crew,installRate}).map(([key,value]) => [key,String(value)])));
+    rows[2].installRateUnit = "inr";
+    rows[2].installRate = "1200";
+    rows[4].materialRateUnit = "inr";
+    rows[4].materialRate = "2000";
+    return {name: "Meridian Business Park", sample: true, method: "markup", rows, updated: Date.now()};
+  }
+  return {keys, materialKeys, installationKeys, isUnitPrice, isRate, calculate, totals, blank, demo, quantityKeys, quantity, measure, numberText};
+})();
+if (typeof module !== "undefined") module.exports = globalThis.Costing;
+
+</script>
+<script>
+"use strict";
+
+globalThis.Art = (() => {
+  const paths = {
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m2 3a4.5 4.5 0 0 1 3 4v2"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+    home: '<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    sheet: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2m4 0h2m-8 5h2m4 0h2"/>',
+    help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3v.1"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    box: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/>',
+    wrench: '<path d="M21 5.8a6.1 6.1 0 0 1-7.7 7.9L6.6 21a2.6 2.6 0 0 1-3.7-3.7l7.3-6.7A6.1 6.1 0 0 1 18 2.8L14 7l3 3z"/>',
+    rupee: '<path d="M6 4h12M6 9h12M8 4c8 0 8 10 0 10H7l8 7"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/>',
+    saved: '<path d="M6 18a5 5 0 0 1-.8-9.9A7 7 0 0 1 18.8 9a4.6 4.6 0 0 1-.8 9M8 16l3 3 6-7"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    right: '<path d="m9 6 6 6-6 6"/>',
+    folder: '<path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2zM2 10h20"/>',
+    more: '<path stroke-width="3.25" d="M5 12h.01M12 12h.01M19 12h.01"/>',
+    edit: '<path d="m4 16 13-13q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM15 5l4 4"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/>',
+    trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+    info: '<circle cx="12" cy="12" r="9.3"/><path d="M12 11v5m0-9v.3"/>',
+    sliders: '<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/>',
+    expand: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+    shrink: '<path d="M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5"/>',
+    check: '<path d="m4 12 5 5L20 6"/>'
+  };
+  const icon = (name, size = 18) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+
+  // Small equipment drawings help identify similar lines in a long estimate.
+  const drawings = {
+    unit: '<path fill="#f3f6fa" d="M4 10 14 5l23 3-9 5z"/><path fill="#b9c9d6" d="m28 13 9-5v22l-9 5z"/><path fill="#e3eaf0" d="m4 10 24 3v22L4 32z"/><path d="m31 15 4-2m-4 5 4-2m-4 5 4-2m-4 5 4-2m-4 5 4-2m-4 5 4-2M23 13v21"/><ellipse cx="14" cy="22" rx="8" ry="8.5" fill="#8195a8"/><path stroke="white" d="M14 15q-5 1 0 7t0 7m-7-7q1 5 7 0t7 0"/><circle cx="14" cy="22" r="2" fill="white"/>',
+    cassette: '<path fill="#bccbd7" d="m4 17 15-9 17 7v9l-16 9-16-8z"/><path fill="#edf2f6" d="m2 16 16-9 20 8-17 10z"/><path fill="#9eafbf" d="m8 16 11-6 13 5-11 6z"/><path stroke="#f6fafc" d="m13 14 12 5m-9-6 12 5m-10-6 12 5m-19-1 11 4"/><path d="m7 21 11 5m6 0 10-6M20 26v6"/>',
+    copper: '<g stroke="#9e5935" fill="#dc9160"><path d="m5 15 22-11q6 0 6 7L11 23zm7 9L33 13q6 0 5 7L17 32zM4 26l11-6 4 8-11 6z"/><g fill="#834325" stroke="#efb383" stroke-width="2"><ellipse cx="8" cy="19" rx="4" ry="5"/><ellipse cx="7" cy="30" rx="4" ry="5"/><ellipse cx="17" cy="28" rx="4" ry="5"/></g><path stroke="#ffd0a3" d="M11 16 29 7M20 25l15-8"/></g>',
+    duct: '<path d="M2 17 21 6l16 5v15L18 37 2 31z" fill="#b6c5d1"/><path fill="#e5ebf0" d="m2 17 19-11 16 5-19 11z"/><path fill="#8297a8" stroke-width="2" stroke="#bfcbd7" d="m4 19 12 4v11L4 30z"/><path d="m12 11 16 6v15M18 22v15m-8-25 16 6v14"/>',
+    roll: '<path d="m6 16 17-9c12-4 19 13 11 18L17 35z" fill="#8498ac"/><ellipse cx="12" cy="25" rx="9" ry="11" transform="rotate(-30 12 25)" fill="#d4dfe8"/><ellipse cx="12" cy="25" rx="5" ry="7" transform="rotate(-30 12 25)" fill="#8fa2b5"/><ellipse cx="12" cy="25" rx="2" ry="3" fill="#445a70"/><path stroke="#ced9e4" d="m14 17 16-9m-9 19 16-9"/>',
+    grille: '<path d="m2 18 16-10 20 7v5L21 32 2 24Z" fill="#b6c9d7"/><path d="m2 18 16-10 20 7-17 12z" fill="#f0f4f8"/><path d="m7 18 12-7 14 5-12 8zM12 18l7-5 9 4-7 4zM17 18l3-2 4 1-3 2z"/>'
+  };
+  function product(name) {
+    const key = /outdoor|vrf|condenser/i.test(name) ? "unit" : /cassette|indoor/i.test(name) ? "cassette" :
+      /insulat/i.test(name) ? "roll" : /pipe|piping|copper/i.test(name) ? "copper" :
+      /duct/i.test(name) ? "duct" : /grille|diffuser/i.test(name) ? "grille" : "";
+    return key ? `<svg aria-hidden="true" viewBox="0 0 40 40" stroke="#657b90" stroke-width="1.15" stroke-linejoin="round">${drawings[key]}</svg>` : icon("box", 23);
+  }
+  return {icon, product};
+})();
+
+</script>
+<script>
+"use strict";
+
+// A browser-side OOXML export. All user text is stored as inline strings, never formulas.
+globalThis.EstimateExcel = (() => {
+  const pricing = typeof module === "undefined" ? globalThis.Costing : require("./costing");
+  const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const escape = text => String(text).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"").replace(/_x[\da-f]{4}_/gi, m => "_x005F_" + m.slice(1)).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+  const str = (cell, value, style) => `<c r="${cell}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
+  const num = (cell, value, style, formula="") => `<c r="${cell}" s="${style}">${formula ? "<f>"+escape(formula)+"</f>" : ""}<v>${value}</v></c>`;
+  const row = (id, data, height=24) => `<row r="${id}" ht="${height}" customHeight="1">${data}</row>`;
+  const wrappedHeight = (value, charactersPerLine) => Math.ceil((value || "").length / charactersPerLine) * 16;
+  const currency = 164;
+
+  const cellStyle = {
+    text: 0, title: 1, project: 2, header: 3, cost: 4, combined: 5, totalLabel: 6, totalCost: 7, number: 8
+  };
+
+  function styles() {
+    const fonts = [
+      ["182D44", 10, false], ["162C44", 14, true], ["174F9A", 10, true],
+      ["FFFFFF", 10, true], ["006456", 10, true]
+    ].map(([color, size, bold]) =>
+      `<font>${bold ? "<b/>" : ""}<sz val="${size}"/><color rgb="FF${color}"/><name val="Helvetica Neue"/></font>`);
+    const fills = ["174F9A","E8F2FF","E0F5ED"].map(color =>
+      `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`);
+    const xf = (font, fill = 0, format = 0, align = "left") =>
+      `<xf fontId="${font}" fillId="${fill}" numFmtId="${format}" borderId="0" xfId="0" applyAlignment="1" applyFont="1" applyFill="1" applyNumberFormat="1"><alignment horizontal="${align}" vertical="center" wrapText="1"/></xf>`;
+    const fmts = [
+      xf(0), xf(1), xf(2), xf(3,2), xf(0,0,currency,"right"), xf(2,3,currency,"right"),
+      xf(4,4), xf(4,4,currency,"right"), xf(0,0,0,"right")
+    ];
+    return `<styleSheet xmlns="${ns}"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0.00"/></numFmts>
+      <fonts count="${fonts.length}">${fonts.join("")}</fonts>
+      <fills count="${fills.length+2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.join("")}</fills>
+      <borders count="1"><border/></borders>
+      <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+      <cellXfs count="${fmts.length}">${fmts.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  }
+
+  const sections = [
+    {
+      type: "material", rateKey: "cost", quantity: "G", measure: "H", rate: "I", base: "J",
+      charges: [["transport","K","L"], ["labour","M","N"]], margin: ["materialRate","O","P"]
+    },
+    {
+      type: "installation", rateKey: "install", quantity: "Q", measure: "R", rate: "S", base: "T",
+      charges: [["accessories","U","V"], ["crew","W","X"], ["miscellaneous","Y","Z"]], margin: ["installRate","AA","AB"]
+    }
+  ];
+
+  function sectionBreakdown(item, n, section, method) {
+    const {type, rateKey, quantity, measure, rate, base, charges, margin} = section;
+    const count = Number(pricing.numberText(pricing.quantity(item,type)));
+    const unitRate = Number(pricing.numberText(item[rateKey] ?? ""));
+    const baseCell = base+n;
+    const cells = [
+      num(quantity+n,count,cellStyle.number), str(measure+n,pricing.measure(item,type),cellStyle.text),
+      num(rate+n,unitRate,cellStyle.cost), num(baseCell,count*unitRate,cellStyle.cost,`${quantity}${n}*${rate}${n}`)
+    ];
+    for (const [key, column, unit] of [...charges, margin]) {
+      const percent = pricing.isRate(key,item);
+      cells.push(num(column+n,Number(pricing.numberText(item[key] ?? "")),percent ? cellStyle.number : cellStyle.cost),
+        str(unit+n,percent ? "%" : "₹",cellStyle.text));
+    }
+    const chargeFormulas = charges.map(([,column,unit]) =>
+      `IF(${unit}${n}="%",${baseCell}*${column}${n}/100,${column}${n})`);
+    const subtotal = `SUM(${[baseCell,...chargeFormulas].join(",")})`;
+    const [,marginColumn,marginUnit] = margin;
+    const percentMargin = method === "margin" ? `${subtotal}/(1-${marginColumn}${n}/100)` : `${subtotal}*(1+${marginColumn}${n}/100)`;
+    const formula = `ROUND(IF(${marginUnit}${n}="₹",${subtotal}+${marginColumn}${n},${percentMargin}),2)`;
+    return {cells: cells.join(""), formula};
+  }
+
+  function sheet(project, results, total) {
+    const columns = [
+      ["A","Material name",34], ["B","Material detail",36], ["C","Material costing",21],
+      ["D","Installation costing",22], ["E","Combined costing",21], ["F","Item subtotal",19],
+      ["G","Material quantity",18], ["H","Material unit",16], ["I","Purchase rate",16], ["J","Material base cost",19],
+      ["K","Transport",14], ["L","Transport unit",16], ["M","Labour",14], ["N","Labour unit",15],
+      ["O","Margin",14], ["P","Margin unit",15],
+      ["Q","Installation quantity",22], ["R","Installation unit",18], ["S","Installation rate",18], ["T","Installation base cost",22],
+      ["U","Accessories",15], ["V","Accessories unit",18], ["W","Labour",14], ["X","Labour unit",15],
+      ["Y","Miscellaneous",18], ["Z","Miscellaneous unit",20], ["AA","Margin",14], ["AB","Margin unit",15]
+    ];
+    const cols = columns.map(([, ,width],i) => `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join("");
+    const headerRow = 7;
+    const firstItem = headerRow + 1;
+    const totalRow = firstItem + project.rows.length;
+    const groups = new Map();
+    project.rows.forEach((item,i) => {
+      if (!item.groupId) return;
+      if (!groups.has(item.groupId)) groups.set(item.groupId,[]);
+      groups.get(item.groupId).push(i);
+    });
+    const method = project.method === "margin" ? "gross margin" : "markup on cost";
+    const rows = [
+      row(1,str("A1","YK Associates / Cost Estimate" + (project.sample ? " (Sample)" : ""),cellStyle.title)+
+        str("G1",`Enter 15 for 15%. Percentage charges use the section base cost and fixed charges apply once per line. Percentage margins use ${method}.`,cellStyle.text),30),
+      row(2,str("A2","Project name : " + project.name,cellStyle.project)),
+      row(3,str("A3","Client",cellStyle.project)+str("B3",project.client || "",cellStyle.text)+
+        str("C3","Architect",cellStyle.project)+str("D3",project.architect || "",cellStyle.text),
+        Math.max(24,wrappedHeight(project.client,26),wrappedHeight(project.architect,32))),
+      row(4,str("A4","Quotation reference",cellStyle.project)+str("B4",project.reference || "",cellStyle.text)+
+        str("C4","Date",cellStyle.project)+str("D4",project.estimateDate || "",cellStyle.text),
+        Math.max(24,wrappedHeight(project.reference,26))),
+      row(5,str("A5","Revision",cellStyle.project)+str("B5",project.revision || "",cellStyle.text),
+        Math.max(24,wrappedHeight(project.revision,26))),
+      row(6,str("G6","Material breakdown",cellStyle.project)+str("Q6","Installation breakdown",cellStyle.project)),
+      row(headerRow,columns.map(([column,name]) => str(column+headerRow,name,cellStyle.header)).join(""),28)
+    ];
+
+    project.rows.forEach((item,i) => {
+      const n = firstItem + i;
+      const result = results[i];
+      const spec = item.specification || "";
+      const [material, installation] = sections.map(section => sectionBreakdown(item,n,section,project.method));
+      const group = groups.get(item.groupId);
+      const subtotal = group?.length > 1 && group[0] === i ?
+        num("F"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
+          `ROUND(${group.map(index => "E"+(index+firstItem)).join("+")},2)`) : "";
+      rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,spec,cellStyle.text)+
+        num("C"+n,result.material/100,cellStyle.cost,material.formula)+
+        num("D"+n,result.installation/100,cellStyle.cost,installation.formula)+
+        num("E"+n,result.selling/100,cellStyle.combined,`ROUND(SUM(C${n}:D${n}),2)`)+subtotal+material.cells+installation.cells,
+        Math.max(24,wrappedHeight(item.name,24),wrappedHeight(spec,26))));
+    });
+
+    const sum = (column,amount) =>
+      num(column+totalRow,amount/100,cellStyle.totalCost,`ROUND(SUM(${column}${firstItem}:${column}${totalRow-1}),2)`);
+    rows.push(row(totalRow,str("A"+totalRow,"Grand total",cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
+      sum("C",total.material)+sum("D",total.installation)+sum("E",total.selling),30));
+
+    const lastItem = totalRow - 1;
+    const unitRanges = sections.flatMap(({charges,margin}) => [...charges,margin])
+      .map(([, ,unit]) => `${unit}${firstItem}:${unit}${lastItem}`).join(" ");
+    return `<worksheet xmlns="${ns}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane xSplit="2" ySplit="${headerRow}" topLeftCell="C${firstItem}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+      <cols>${cols}</cols><sheetData>${rows.join("")}</sheetData>
+      <mergeCells count="7"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/>
+        <mergeCell ref="G1:AB1"/><mergeCell ref="G6:P6"/><mergeCell ref="Q6:AB6"/></mergeCells>
+      <dataValidations count="1"><dataValidation type="list" showErrorMessage="1" sqref="${unitRanges}"><formula1>"%,₹"</formula1></dataValidation></dataValidations></worksheet>`;
+  }
+
+  // Store the small XML parts uncompressed. ZIP offsets and checksums use UTF-8 bytes.
+  function zip(parts) {
+    const encoder = new TextEncoder();
+    const local = [], directory = [];
+    let offset=0, length=0;
+    const word = n => [n&255,(n>>>8)&255];
+    const long = n => [...word(n),...word(n>>>16)];
+    for (const [path,body] of Object.entries(parts)) {
+      const name = encoder.encode(path), data = encoder.encode(xml+body);
+      let crc = -1;
+      for (const byte of data) {
+        crc ^= byte;
+        for (let i=0;i<8;i++) crc = (crc>>>1) ^ (crc&1 ? 0xedb88320 : 0);
+      }
+      const fields = [20,0,0,0,0,0,0,0,33,0,...long(~crc),...long(data.length),...long(data.length),...word(name.length),0,0];
+      const header = new Uint8Array([80,75,3,4,...fields,...name]);
+      const entry = new Uint8Array([80,75,1,2,20,0,...fields,...Array(10).fill(0),...long(offset),...name]);
+      local.push(header,data);
+      directory.push(entry);
+      offset += header.length + data.length;
+      length += entry.length;
+    }
+    const count = word(directory.length);
+    const end = new Uint8Array([80,75,5,6,0,0,0,0,...count,...count,...long(length),...long(offset),0,0]);
+    return new Blob([...local,...directory,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+
+  function build(project,results,total) {
+    const pkg = "http://schemas.openxmlformats.org/package/2006";
+    const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+    return zip({
+      "[Content_Types].xml":`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/></Types>`,
+      "_rels/.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Cost Estimate" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+      "xl/_rels/workbook.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+      "xl/styles.xml":styles(),
+      "xl/worksheets/sheet1.xml":sheet(project,results,total)
+    });
+  }
+  return {build};
+})();
+if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
+
+</script>
+<script>
+"use strict";
+(() => {
+  const {icon} = globalThis.Art;
+  const {Costing, EstimateExcel} = globalThis;
+  const {keys, materialKeys, installationKeys, isUnitPrice, calculate, totals, isRate, quantityKeys, quantity, measure, numberText} = Costing;
+  const $ = selector => document.querySelector(selector);
+  const main = $("#screen"), modal = $("dialog"), popup = $("#popup");
+  const hosted = document.documentElement?.hasAttribute("data-staff");
+  const storeKey = "yk.cost-estimates.v1";
+  const esc = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;").replaceAll(">", "&gt;");
+  const formats = [0, 2].map(digits => new Intl.NumberFormat("en-IN", {minimumFractionDigits: digits, maximumFractionDigits: digits}));
+  const format = n => formats[Number(!Number.isInteger(n))].format(n);
+  const money = p => p == null ? "—" : "₹" + format(p / 100);
+  function price(row, key) {
+    const input = row[key] ?? "";
+    const value = Number(numberText(input));
+    return input !== "" && Number.isFinite(value) ? format(value) : input;
+  }
+  const labels = {cost:"Purchase rate", labour:"Labour", transport:"Transport", materialRate:"Margin", install:"Installation rate", accessories:"Accessories", crew:"Labour", miscellaneous:"Miscellaneous", installRate:"Margin"};
+  let state, storedSnapshot = null, storageOK = true, storagePaused = false;
+  let timer, popupOwner, focusNewItem = false, selected = 0, catalogQuery = "";
+  let staffPage = hosted ? "loading" : "workspace", staffMessage = "", staffEmail = "";
+  let staffClient, staffWriter, staffProfile, staffPoll, staffAttempt = 0, cloudStatus = "saved";
+  let staffSignedIn = false, staffLoggingOut = false;
+  const superAdmin = () => staffProfile?.approved && staffProfile.role === "super_admin";
+
+  function readWorkspace(snapshot) {
+    const workspace = JSON.parse(snapshot);
+    const isText = value => typeof value === "string";
+    const fieldKeys = ["specification", "materialMeasure", "installationMeasure", "remarks"];
+    const numericKeys = [...keys, ...quantityKeys];
+    const isRow = row => row && isText(row.name) &&
+      fieldKeys.every(key => row[key] == null || isText(row[key])) &&
+      numericKeys.every(key => row[key] == null || isText(row[key]) || typeof row[key] === "number");
+    const isProject = project => project && isText(project.name) &&
+      Array.isArray(project.rows) && project.rows.every(isRow);
+    const isMaterial = material => material && isText(material.name) &&
+      Array.isArray(material.specifications) && material.specifications.every(isText);
+    if (!workspace || !Array.isArray(workspace.projects) || !workspace.projects.every(isProject) ||
+      (workspace.materials != null && (!Array.isArray(workspace.materials) || !workspace.materials.every(isMaterial)))) {
+      throw new Error("Invalid workspace data");
+    }
+    if (!Number.isInteger(workspace.active) || !workspace.projects[workspace.active]) workspace.active = 0;
+    return workspace;
+  }
+
+  if (!hosted) {
+    try {
+      storedSnapshot = localStorage.getItem(storeKey);
+      if (storedSnapshot !== null) state = readWorkspace(storedSnapshot);
+    } catch {
+      storagePaused = true;
+      storageOK = false;
+    }
+  }
+  state ??= {projects:hosted ? [] : [Costing.demo()], active:0};
+  const current = () => state.projects[state.active];
+  const normalize = value => value.trim().toLocaleLowerCase("en-IN");
+  const demoSpecifications = [
+    ["14 HP · 3 phase", "18 HP · 3 phase"], ["2 TR · 4-way"], ["15.88 mm OD · 1 mm wall", "19.05 mm OD · 1 mm wall"],
+    ["22 gauge · 600 × 400 mm", "24 gauge · 400 × 250 mm"], ["19 mm · closed cell"], ["300 × 300 mm · 4-way"]
+  ];
+  state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
+  const page = () => location.hash === "#materials" ? "materials" : location.hash === "#home" || !current() ? "home" : "estimate";
+  const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
+  const results = p => p.rows.map(r => calculate(r, p.method));
+  const cloudLabels = {saved:"Saved online", pending:"Saving changes…", error:"Changes not saved", conflict:"Workspace changed elsewhere"};
+  const status = () => hosted ? icon(cloudStatus === "saved" ? "saved" : "info",17) + cloudLabels[cloudStatus] :
+    storageOK ? icon("saved", 17) + "Saved locally" : icon("info") + "Storage unavailable";
+
+  function updateCloudStatus(next) {
+    const changed = next !== cloudStatus;
+    cloudStatus = next;
+    if ($("#status")) $("#status").innerHTML = status();
+    $("#retry-save").hidden = next !== "error";
+    if (changed && next === "error") notify("Your changes are still in this tab. Use Retry save to try again.");
+    if (changed && next === "conflict") notify("Another session changed the workspace or your access changed. Review your unsaved work before reloading.");
+  }
+
+  function showStorageWarning(message) {
+    storageOK = false;
+    if ($("#status")) $("#status").innerHTML = status();
+    notify(message);
+  }
+
+  function save(changed = true) {
+    if (changed && current()) current().updated = Date.now();
+    if (hosted) {
+      staffWriter?.queue({projects:state.projects,materials:state.materials});
+      return false;
+    }
+    if (!storagePaused) {
+      try {
+        if (localStorage.getItem(storeKey) !== storedSnapshot) {
+          storagePaused = true;
+          showStorageWarning("This workspace changed in another tab. Changes here are only in memory.");
+          return false;
+        }
+        const snapshot = JSON.stringify(state);
+        localStorage.setItem(storeKey, snapshot);
+        storedSnapshot = snapshot;
+        storageOK = true;
+      } catch {
+        storageOK = false;
+      }
+    }
+    if (!storageOK) {
+      showStorageWarning("Changes are only in memory. Export your estimate before closing or reloading.");
+      return false;
+    }
+    if ($("#status")) $("#status").innerHTML = status();
+    return true;
+  }
+  function notify(text) {
+    clearTimeout(timer);
+    $("#toast").textContent = text;
+    timer = setTimeout(() => { $("#toast").textContent = ""; }, 3500);
+  }
+  function button(action, title, symbol, cls = "", extra = "") {
+    return `<button type="button" class="${cls}" data-action="${action}" ${extra}>${symbol ? icon(symbol) : ""}${title}</button>`;
+  }
+  const small = (action, title, symbol, extra = "") => button(action, "", symbol, "icon-button", `aria-label="${title}" title="${title}" ${extra}`);
+  function heading(title, isSheet) {
+    return `<div class="heading"><div class="inline"><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
+      <div class="actions">${button("new","New project","plus",isSheet ? "outline" : "primary")}
+      ${isSheet ? button("export","Export Excel","download","primary") : ""}</div></div>`;
+  }
+  function homeView() {
+    const projects = state.projects.map((p, i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
+    return heading("Home", false) + `<section class="panel"><div class="toolbar"><h2>Projects <span class="count">${projects.length}</span></h2></div>
+      ${projects.map(({p,i}) => `<div class="project">
+      <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
+        <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
+        <b>${money(totals(results(p))?.selling)}</b>${icon("right")}</button>
+      ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div>`).join("") ||
+      '<div class="empty">Create a project to start your first cost estimate.</div>'}</section>
+      <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
+  }
+  function navigate(index) {
+    if (state.active !== index || page() !== "estimate") selected = 0;
+    state.active = index;
+    save(false);
+    if (location.hash !== "#estimate") location.hash = "estimate";
+    else render();
+  }
+  function closeMenu() {
+    popup.hidden = true;
+    popup.innerHTML = "";
+  }
+  function menu(owner, content) {
+    popupOwner = owner;
+    popup.innerHTML = content;
+    popup.hidden = false;
+    const pos = owner.getBoundingClientRect();
+    popup.style.left = Math.max(10,Math.min(innerWidth-popup.offsetWidth-12, pos.left + (pos.left > innerWidth/2 ? pos.width-popup.offsetWidth : 0))) + "px";
+    popup.style.top = (pos.bottom+popup.offsetHeight+12 > innerHeight ? Math.max(10,pos.top-popup.offsetHeight-4) : pos.bottom+4) + "px";
+    popup.querySelector("button").focus({preventScroll:true});
+  }
+  function dialog(title, body, submit = "", fn = null, danger = false) {
+    modal.innerHTML = `<form><div class="modal-head"><h2 id="modal-heading">${title}</h2>${small("close","Close","close")}</div>${body}
+      <div class="modal-actions">${submit ? button("close","Cancel","","outline",danger ? "autofocus" : "") + `<button class="${danger ? "danger" : "primary"}">${submit}</button>` : button("close","Got it","","primary")}</div></form>`;
+    modal.querySelector("form").onsubmit = e => {
+      e.preventDefault();
+      if (fn) fn(new FormData(e.currentTarget));
+    };
+    modal.showModal();
+  }
+  function projectDialog(index) {
+    const p = state.projects[index];
+    dialog(p ? "Rename project" : "New project",
+      `<label class="field">Project name<input name="name" autocomplete="off" maxlength="80" required autofocus pattern=".*\\S.*" placeholder="Enter project name" value="${esc(p?.name || "")}"></label>`,
+      p ? "Save name" : "Create project", data => {
+        const name = data.get("name").trim();
+        if (!name) return;
+        modal.close();
+        if (p) {
+          p.name = name;
+          p.updated = Date.now();
+          save(false);
+          render();
+        } else {
+          state.projects.push({name, rows:[], method:"markup", updated:Date.now()});
+          focusNewItem = true;
+          navigate(state.projects.length-1);
+        }
+      });
+  }
+  function download(p) {
+    if (!p.rows.length) return notify("Add at least one material before exporting.");
+    for (const [i,row] of p.rows.entries()) {
+      const key = Object.keys(calculate(row,p.method).errors)[0];
+      if (!row.name.trim() || key) {
+        selected = i;
+        render();
+        focusField(row.name.trim() ? key : "name");
+        return notify(row.name.trim() ? "Correct the highlighted value before exporting." : "Enter a material name for row " + (i+1) + ".");
+      }
+    }
+    const list = results(p);
+    if (!totals(list)) return notify("Project total exceeds the supported range.");
+    try {
+      const url = URL.createObjectURL(EstimateExcel.build(p,list,totals(list)));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url),30000);
+      notify("Excel file prepared.");
+    } catch { notify("Could not create the Excel file. Your estimate is unchanged."); }
+  }
+  const itemName = row => row.name.trim() || "Untitled item";
+  function groupItems(rows) {
+    const groups = new Map();
+    rows.forEach((row,index) => {
+      const id = row.groupId ?? index;
+      if (!groups.has(id)) groups.set(id,[]);
+      groups.get(id).push(index);
+    });
+    return [...groups.values()];
+  }
+  const activeGroup = rows => groupItems(rows).find(group => group.includes(selected)) || [];
+  const groupTotal = (list, indexes) => totals(indexes.map(index => list[index]))?.selling;
+  const costHead = (title, symbol, theme = "") => `<div class="section-title"><span class="tile ${theme}">${icon(symbol,19)}</span><h2>${title}</h2></div>`;
+  function summary(total) {
+    return `<section class="estimate-summary" aria-label="Project totals">
+      <dl><div><dt>Project material total</dt><dd data-sum="material">${money(total?.material)}</dd></div>
+      <div><dt>Project installation total</dt><dd data-sum="installation">${money(total?.installation)}</dd></div>
+      <div><dt>Project selling price</dt><dd class="grand-price" data-sum="selling">${money(total?.selling)}</dd></div></dl>
+      <p id="error" role="status"></p></section>`;
+  }
+  function costField(row, key, result, section) {
+    const error = result.errors[key];
+    const percent = isRate(key,row);
+    const fixed = isUnitPrice(key);
+    const fieldType = fixed ? " rate-field" : "";
+    const field = `<div class="input-shell">
+      <input id="${key}" data-key="${key}" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" placeholder="0" value="${esc(error ? row[key] : price(row,key))}">
+      ${fixed ? '<span class="fixed-unit">₹</span>' : ""}</div>`;
+    return `<div class="field price-field${fieldType}">
+      <label for="${key}">${labels[key]}</label>
+      ${field}${fixed ? "" : pricingToggle(key,section,percent)}
+      <output class="calculated-cost" for="${key}" data-amount="${key}" aria-label="${section} ${fixed ? "base cost" : labels[key].toLowerCase() + " amount"}" aria-live="off">${money(result.amounts[key])}</output>
+      <p class="field-error" id="${key}-error">${esc(error || "")}</p></div>`;
+  }
+  function pricingToggle(key, section, percent) {
+    return `<div class="margin-toggle" role="radiogroup" aria-label="${section} ${labels[key].toLowerCase()} unit">
+      <input type="radio" id="${key}-pct" name="${key}-unit" data-price-unit="${key}" value="pct" aria-label="Percentage" ${percent ? "checked" : ""}>
+      <label for="${key}-pct">%</label>
+      <input type="radio" id="${key}-inr" name="${key}-unit" data-price-unit="${key}" value="inr" ${!percent ? "checked" : ""} aria-label="Rupees">
+      <label for="${key}-inr">₹</label>
+      <span class="margin-thumb" aria-hidden="true"></span>
+      </div>`;
+  }
+  function measureField(key, label, value, accessibleLabel = label) {
+    return `<div class="field"><label for="${key}">${label}</label><div class="input-shell">
+      <input id="${key}" name="${key}" data-key="${key}" aria-label="${accessibleLabel}" autocomplete="off" maxlength="40" placeholder="e.g. sq ft" value="${esc(value)}">
+      </div></div>`;
+  }
+  function costSection(row, result, type, title, symbol, fields) {
+    const group = type === "installation" ? "Installation" : "Material";
+    const key = type + "Quantity";
+    const error = result.errors[key];
+    return `<section class="cost-section ${type}" aria-label="${title}">${costHead(title,symbol,type)}
+      <div class="fields measurement-fields">
+      <div class="field"><label for="${key}">Quantity</label><div class="input-shell"><input id="${key}" data-key="${key}" aria-label="${group} quantity" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" value="${esc(quantity(row,type))}"></div>
+      <p class="field-error" id="${key}-error">${esc(error || "")}</p></div>
+      ${measureField(type + "Measure","Unit",measure(row,type),group + " measuring unit")}</div>
+      <div class="pricing-fields"><div class="pricing-heading" aria-hidden="true"><span>Calculated cost</span></div>
+        ${fields.map(key => costField(row,key,result,group)).join("")}</div>
+      <div class="section-total"><span>${group} total</span><b data-result="${type}">${money(result[type])}</b></div></section>`;
+  }
+
+  function picker(id, label, value, placeholder) {
+    const subject = id === "name" ? "materials" : "material details";
+    const maxLength = id === "name" ? 100 : 180;
+    return `<div class="field"><label for="${id}">${label}</label>
+      <div class="picker"><div class="input-shell">
+      <input id="${id}" data-key="${id}" data-picker role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-choices" maxlength="${maxLength}" autocomplete="off" placeholder="${placeholder}" value="${esc(value)}">
+      <button type="button" class="picker-toggle" data-action="picker" data-for="${id}" tabindex="-1" aria-label="Show ${subject}">${icon("down",16)}</button>
+      </div><ul class="choices" id="${id}-choices" role="listbox" aria-label="${label} suggestions" hidden></ul>
+      <p class="choice-message" hidden></p></div></div>`;
+  }
+  function projectHeader(project) {
+    const field = (key,label,placeholder = "",type = "text") =>
+      `<label class="field">${label}<input data-project-key="${key}" type="${type}" maxlength="100"
+        placeholder="${placeholder}" value="${esc(project[key] || "")}"></label>`;
+    return `<div class="project-details">
+      <section class="panel project-detail-card contacts" aria-label="Project contacts">
+        ${costHead("Project contacts","people","material")}
+        <div class="contact-fields">
+          ${field("name","Project name")}
+          ${field("client","Client","Client name")}
+          ${field("architect","Architect","Architect name")}
+        </div>
+      </section>
+      <section class="panel project-detail-card quotation" aria-label="Quotation details">
+        ${costHead("Quotation details","sheet","installation")}
+        <div class="quotation-fields">
+          ${field("reference","Quotation reference","e.g. YK-025")}
+          ${field("estimateDate","Date","","date")}
+          ${field("revision","Revision","e.g. 01")}
+        </div>
+      </section>
+    </div>`;
+  }
+  const variantName = (row,order) => row.specification?.trim() || "Material detail " + (order + 1);
+  function variantList(rows, list, group) {
+    if (group.length < 2) return "";
+    return `<div class="variants" aria-label="Material details">${group.map((index,order) =>
+      `<button class="variant-entry" data-action="selectVariant" data-id="${index}" aria-pressed="${index === selected}">
+      <span>${esc(variantName(rows[index],order))}</span><b>${money(list[index].selling)}</b></button>`).join("")}</div>`;
+  }
+  function estimateView(project) {
+    const list = results(project), total = totals(list), groups = groupItems(project.rows);
+    const group = groups.find(indexes => indexes.includes(selected)) || [];
+    const row = project.rows[selected], result = list[selected];
+    const itemList = groups.map(indexes => {
+      const index = indexes[0], item = project.rows[index];
+      return `<button class="item-entry" data-action="selectItem" data-id="${index}" aria-pressed="${indexes.includes(selected)}"><span><strong>${esc(itemName(item))}</strong><small>${esc(indexes.length > 1 ? indexes.length + " material details" : item.specification || "")}</small></span><span class="item-amount">${money(groupTotal(list,indexes))}</span></button>`;
+    }).join("");
+    return `<div class="project-page-head">
+      <div class="breadcrumb"><a href="#home">Back</a></div>
+      <div class="heading"><div><h1>Cost Estimate</h1>
+      <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
+      <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      </div>
+      ${projectHeader(project)}
+      <div class="estimate-layout${row ? "" : " empty-estimate"}">
+      ${row ? `<aside class="panel item-rail" aria-label="Estimate items"><div class="rail-heading"><h2>Items <span class="count">${groups.length}</span></h2></div>
+      <div class="item-list">${itemList}</div>
+      <label class="mobile-items">Editing item<select id="item-select">${groups.map(indexes => `<option value="${indexes[0]}" ${indexes.includes(selected) ? "selected" : ""}>${esc(itemName(project.rows[indexes[0]]))}</option>`).join("")}</select></label>
+      ${button("add","Add item","plus","outline add-item")}</aside>` : ""}
+      <div class="item-editor">
+      ${row ? `<article class="panel costing-sheet"><section class="editor-card details">
+        <div class="editor-title">${costHead("Item details","box")}<div class="actions">${button("addVariant","Add material detail","plus","outline")}${small("rowMenu","Item actions","more")}</div></div>
+        <div class="detail-fields">${picker("name","Material name",row.name,"Search materials or enter a name")}
+        ${picker("specification","Material detail",row.specification || "","e.g. 24 gauge")}</div>
+        ${variantList(project.rows,list,group)}
+        </section>
+        <div class="cost-columns">
+        ${costSection(row,result,"material","Material costing","box",materialKeys)}
+        ${costSection(row,result,"installation","Installation costing","wrench",installationKeys)}
+        </div>
+        <div class="item-total"><strong>${group.length > 1 ? "Selling price for this detail" : "Item selling price"}</strong><b data-result="selling">${money(result.selling)}</b>
+        ${group.length > 1 ? `<div class="group-total"><strong>Item subtotal</strong><b id="group-total">${money(groupTotal(list,group))}</b></div>` : ""}</div>
+        </article>
+        <section class="panel editor-card field remarks-field" aria-labelledby="remarks-label">
+          <label id="remarks-label" for="item-remarks">Remarks</label>
+          <textarea id="item-remarks" rows="2" placeholder="e.g. Confirm delivery date">\n${esc(row.remarks ?? "")}</textarea>
+        </section>` : `<section class="panel empty"><span class="tile">${icon("box",24)}</span><h2>Add your first item</h2><p>Select a material or enter a name to start costing.</p>${button("add","Add item","plus","primary")}</section>`}
+      ${summary(total)}</div></div>`;
+  }
+
+  function catalogList() {
+    const query = normalize(catalogQuery);
+    const entries = state.materials.map((material,index) => ({material,index})).filter(({material}) =>
+      [material.name,...material.specifications].some(value => normalize(value).includes(query))).sort((a,b) => a.material.name.localeCompare(b.material.name));
+    if (!entries.length) return `<div class="empty"><span class="tile">${icon(query ? "search" : "box",24)}</span>
+      <h2>${query ? "No matching materials" : "Add your first material"}</h2>${query ? button("clearSearch","Clear search","","outline") : button("newMaterial","Add material","plus","primary")}</div>`;
+    return entries.map(({material,index}) => `<button class="catalog-entry" data-action="editMaterial" data-id="${index}">
+      <span class="tile">${icon("box",18)}</span><span class="catalog-text"><strong>${esc(material.name)}</strong>
+      <small>${material.specifications.length ? material.specifications.length + " material detail" + (material.specifications.length === 1 ? "" : "s") : "No material details"}</small></span>
+      <span class="spec-tags">${material.specifications.slice(0,2).map(value => `<span>${esc(value)}</span>`).join("")}${material.specifications.length > 2 ? `<span>+${material.specifications.length - 2}</span>` : ""}</span>${icon("right",18)}</button>`).join("");
+  }
+
+  function catalogView() {
+    return `<div class="heading catalog-heading"><div><h1>Materials</h1><p>Save the materials and their details you reuse in estimates.</p><span id="status" role="status">${status()}</span></div>${button("newMaterial","Add material","plus","primary")}</div>
+      <section class="panel catalog-panel"><div class="catalog-toolbar"><h2>Material library <span class="count">${state.materials.length}</span></h2>
+      <div class="search-box">${icon("search",18)}<input id="catalog-search" type="search" aria-label="Search materials and their details" placeholder="Search materials" value="${esc(catalogQuery)}"></div></div>
+      <div id="catalog-list">${catalogList()}</div></section>`;
+  }
+
+  function renderStaffGate() {
+    document.title = "Staff access | YK Associates";
+    const configured = Boolean(globalThis.YKStaffConfig);
+    const accountForm = signup => `<form id="${signup ? "staff-signup" : "staff-login"}">
+      <label class="field" for="staff-username">Username<input id="staff-username" name="username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" required value="${esc(staffEmail)}"></label>
+      <label class="field" for="staff-password">Password<input id="staff-password" name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" ${signup ? "minlength=\"8\"" : ""} required></label>
+      ${staffMessage ? `<p class="login-error" role="alert">${esc(staffMessage)}</p>` : ""}
+      <button type="submit" class="primary" ${configured ? "" : "disabled"}>${signup ? "Create account" : "Sign in"}</button>
+    </form>`;
+    const content = {
+      loading: `<h1>Opening your workspace</h1><p role="status">Connecting to YK Associates…</p>`,
+      error: `<h1>Workspace unavailable</h1><p role="alert">${esc(staffMessage)}</p>${button("retry-login","Try again","","outline")}`,
+      login: `<h1>Sign in</h1><p>Access the YK Associates workspace.</p>${accountForm(false)}
+        ${button("show-signup","Create an account","","text-button staff-link")}`,
+      signup: `<h1>Create account</h1><p>Choose a username and password. A Super Admin must approve your account.</p>${accountForm(true)}
+        ${button("show-login","Back to sign-in","","text-button staff-link")}`,
+      verify: `<h1>Account created</h1><p>A Super Admin must approve your account before you can access the workspace.</p>
+        ${button("show-login","Back to sign-in","","outline")}`,
+      pending: `<h1>Approval pending</h1><p>Your account needs approval from a Super Admin before you can open the workspace.</p>
+        ${button("retry-login","Check approval","","outline")}`
+    };
+    main.innerHTML = `<section class="panel staff-card">${content[staffPage]}</section>`;
+  }
+
+  function closeStaffWorkspace() {
+    const wasSignedIn = staffSignedIn;
+    ++staffAttempt;
+    clearInterval(staffPoll);
+    staffWriter?.close();
+    staffWriter = null;
+    staffProfile = null;
+    staffSignedIn = false;
+    state = {projects:[],materials:[],active:0};
+    selected = 0;
+    catalogQuery = "";
+    staffPage = "login";
+    staffMessage = "";
+    staffEmail = "";
+    updateCloudStatus("saved");
+    modal.close();
+    if (wasSignedIn) history.replaceState(null,"",location.pathname);
+    render();
+    if (wasSignedIn) $("#staff-username")?.focus();
+  }
+
+  async function openStaffWorkspace(user) {
+    const attempt = ++staffAttempt;
+    staffSignedIn = true;
+    render();
+    try {
+      const profile = await globalThis.YKCloud.profile(staffClient,user.id);
+      if (attempt !== staffAttempt) return;
+      staffProfile = profile;
+      if (!profile?.approved) {
+        staffPage = "pending";
+        render();
+        return;
+      }
+      const workspace = await globalThis.YKCloud.load(staffClient);
+      if (attempt !== staffAttempt) return;
+      state = readWorkspace(JSON.stringify(workspace.data));
+      staffWriter = globalThis.YKCloud.writer(staffClient,workspace,updateCloudStatus);
+      staffPage = "workspace";
+      if (location.hash !== "#home") history.replaceState(null,"","#home");
+      render();
+      clearInterval(staffPoll);
+      if (superAdmin()) {
+        refreshPending();
+        staffPoll = setInterval(refreshPending,30000);
+      }
+    } catch {
+      if (attempt !== staffAttempt) return;
+      staffPage = "error";
+      staffMessage = "Could not load the workspace. Check your connection and try again.";
+      render();
+    }
+  }
+
+  async function initializeStaff() {
+    if (!globalThis.YKStaffConfig) {
+      staffPage = "login";
+      staffMessage = "Workspace setup is pending. Sign-in will be available once it’s connected.";
+      render();
+      return;
+    }
+    const attempt = ++staffAttempt;
+    staffPage = "loading";
+    render();
+    try {
+      const returningFromSignup = new URLSearchParams(location.search).get("verified") === "1" ||
+        new URLSearchParams(location.hash.slice(1)).get("type") === "signup";
+      if (!staffClient) {
+        staffClient = await globalThis.YKCloud.connect(globalThis.YKStaffConfig);
+        staffClient.auth.onAuthStateChange(event => {
+          if (event === "SIGNED_OUT") closeStaffWorkspace();
+        });
+      }
+      const {data,error} = await staffClient.auth.getSession();
+      if (attempt !== staffAttempt) return;
+      if (error) throw error;
+      if (returningFromSignup) {
+        if (data.session) await staffClient.auth.signOut({scope:"local"});
+        history.replaceState(null,"",location.pathname);
+        closeStaffWorkspace();
+      } else if (data.session) await openStaffWorkspace(data.session.user);
+      else closeStaffWorkspace();
+    } catch {
+      if (attempt !== staffAttempt) return;
+      staffPage = "error";
+      staffMessage = "Could not connect to the workspace. Check your connection and try again.";
+      render();
+    }
+  }
+
+  async function refreshPending() {
+    if (!superAdmin() || staffPage !== "workspace") return;
+    const attempt = staffAttempt;
+    try {
+      const count = await globalThis.YKCloud.pendingCount(staffClient);
+      if (attempt !== staffAttempt) return;
+      const badge = $("#approval-count");
+      badge.textContent = count;
+      badge.hidden = !count;
+      $("#account-settings").setAttribute("aria-label", count ? `Settings, ${count} pending approval${count === 1 ? "" : "s"}` : "Settings");
+    } catch {
+      // Settings can retry the request and report a connection error there.
+    }
+  }
+
+  async function accountSettings() {
+    if (!superAdmin() || staffPage !== "workspace") return;
+    const attempt = staffAttempt;
+    try {
+      const members = await globalThis.YKCloud.staffList(staffClient);
+      if (attempt !== staffAttempt) return;
+      const approvalSummary = () => {
+        const pending = members.filter(member => !member.approved).length;
+        return pending ? `${pending} pending approval${pending === 1 ? "" : "s"}` : "No pending approvals";
+      };
+      const rows = members.map((member,index) => {
+        const locked = member.is_owner || member.user_id === staffProfile.user_id;
+        const label = member.is_owner ? "Owner · Super Admin" : member.role === "super_admin" ? "Super Admin" : "Normal";
+        const statusLabel = member.approved ? "Approved" : "Pending approval";
+        return `<li class="staff-member"><div><strong>${esc(member.username)}</strong><small>${statusLabel}</small></div>
+          ${locked ? `<strong>${label}</strong>` : `<div class="staff-role-controls">
+            <select aria-label="Role for ${esc(member.username)}" data-role-index="${index}">
+              <option value="normal" ${member.role === "normal" ? "selected" : ""}>Normal</option>
+              <option value="super_admin" ${member.role === "super_admin" ? "selected" : ""}>Super Admin</option>
+            </select><button type="button" class="outline" data-member-index="${index}">${member.approved ? "Save role" : "Approve"}</button>
+            <button type="button" class="outline" data-reset-index="${index}">Reset password</button></div>`}</li>`;
+      });
+      dialog("Account settings",`<p id="approval-summary">${approvalSummary()}</p><ul class="staff-list">${rows.join("")}</ul>
+        <p id="member-update" role="status"></p>`);
+      modal.querySelector(".staff-list").addEventListener("click",async event => {
+        const reset = event.target.closest("[data-reset-index]");
+        if (reset && superAdmin()) {
+          const member = members[Number(reset.dataset.resetIndex)];
+          if (!member || member.is_owner || member.user_id === staffProfile.user_id) return;
+          modal.close();
+          dialog("Reset password",`<p>Set a new password for <strong>${esc(member.username)}</strong>.</p>
+            <label class="field" for="new-staff-password">New password<input id="new-staff-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+            <p id="password-reset-status" role="status"></p>`,"Reset password",async data => {
+              const password = String(data.get("password") || "");
+              const message = $("#password-reset-status");
+              const submit = modal.querySelector('button[type="submit"]');
+              submit.disabled = true;
+              try {
+                await globalThis.YKCloud.resetPassword(staffClient,member.user_id,password);
+                modal.close();
+                notify("Password reset.");
+                accountSettings();
+              } catch {
+                message.textContent = "Could not reset the password. Please try again.";
+                submit.disabled = false;
+              }
+            });
+          return;
+        }
+        const action = event.target.closest("[data-member-index]");
+        if (!action || action.disabled || !superAdmin()) return;
+        const index = Number(action.dataset.memberIndex);
+        const member = members[index];
+        const role = modal.querySelector(`[data-role-index="${index}"]`).value;
+        const message = modal.querySelector("#member-update");
+        action.disabled = true;
+        try {
+          const updated = await globalThis.YKCloud.saveRole(staffClient,member,{role,approved:true});
+          if (attempt !== staffAttempt || !message.isConnected) return;
+          if (!updated) {
+            message.textContent = "This account changed elsewhere. Reopen Settings to see its current status.";
+            return;
+          }
+          Object.assign(member,updated);
+          const wasApproval = action.textContent === "Approve";
+          action.textContent = "Save role";
+          action.closest("li").querySelector("small").textContent = "Approved";
+          modal.querySelector("#approval-summary").textContent = approvalSummary();
+          message.textContent = wasApproval ? "Account approved." : "Role saved.";
+          refreshPending();
+        } catch {
+          message.textContent = "Could not save this account. Try again.";
+        } finally {
+          action.disabled = false;
+        }
+      });
+    } catch {
+      notify("Could not load accounts. Open Settings to try again.");
+    }
+  }
+
+  async function signOutStaff() {
+    if (!staffSignedIn || staffLoggingOut) return;
+    const logOutButton = $(".staff-sign-out");
+    async function signOut() {
+      try {
+        const {error} = await staffClient.auth.signOut({scope:"local"});
+        if (error) throw error;
+        if (staffSignedIn) closeStaffWorkspace();
+      } catch {
+        notify("Could not log out. Please try again.");
+      }
+    }
+    staffLoggingOut = logOutButton.disabled = true;
+    try {
+      if (!staffWriter || await staffWriter.flush()) await signOut();
+      else if (staffSignedIn) dialog("Log out with unsaved changes?","<p>Changes that haven’t saved will be lost.</p>","Log out anyway",() => {
+        modal.close();
+        signOut();
+      },true);
+    } finally {
+      staffLoggingOut = logOutButton.disabled = false;
+    }
+  }
+
+  function render() {
+    closeMenu();
+    if (hosted) {
+      const ready = staffPage === "workspace";
+      document.documentElement.classList.toggle("staff-ready",ready);
+      document.documentElement.classList.toggle("staff-signed-in",staffSignedIn);
+      $(".storage-label").textContent = superAdmin() ? "Super Admin" : "Account";
+      $(".staff-sign-out").hidden = !staffSignedIn;
+      $("#account-settings").hidden = !ready || !superAdmin();
+      if (!ready) return renderStaffGate();
+    }
+    const view = page();
+    document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+    document.title = (view === "estimate" ? "Cost Estimate" : view === "home" ? "Home" : "Materials") + " | YK Associates";
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "home" ? homeView() : catalogView();
+    if (view === "estimate") updateEstimate();
+    if (focusNewItem) {
+      focusNewItem = false;
+      $('[data-action="add"]')?.focus();
+    }
+  }
+  const focusField = (key, options) => $(`[data-key="${key}"]`)?.focus(options);
+  function updateEstimate() {
+    const project = current(), row = project.rows[selected], list = results(project), total = totals(list);
+    document.querySelectorAll("[data-sum]").forEach(el => { el.textContent = money(total?.[el.getAttribute("data-sum")]); });
+    document.querySelectorAll("[data-result]").forEach(el => { el.textContent = money(list[selected]?.[el.getAttribute("data-result")]); });
+    document.querySelectorAll("[data-amount]").forEach(el => { el.textContent = money(list[selected]?.amounts[el.dataset.amount]); });
+    const group = activeGroup(project.rows);
+    const active = $(`.item-entry[data-id="${group[0]}"]`);
+    if (active) {
+      active.querySelector("strong").textContent = itemName(row);
+      active.querySelector("small").textContent = group.length > 1 ? group.length + " material details" : row.specification || "";
+      active.querySelector(".item-amount").textContent = money(groupTotal(list,group));
+      $("#item-select").selectedOptions[0].textContent = itemName(row);
+      const variant = $(`.variant-entry[data-id="${selected}"]`);
+      if (variant) {
+        variant.querySelector("span").textContent = variantName(row,group.indexOf(selected));
+        variant.querySelector("b").textContent = money(list[selected].selling);
+        $("#group-total").textContent = money(groupTotal(list,group));
+      }
+      [...keys,...quantityKeys].forEach(key => {
+        const error = list[selected].errors[key] || "";
+        $(`#${key}`).setAttribute("aria-invalid", String(!!error));
+        $(`#${key}-error`).textContent = error;
+      });
+    }
+    const invalid = list.findIndex(result => result.selling == null);
+    $("#error").textContent = invalid >= 0 ? "Check the amounts in " + itemName(project.rows[invalid]) + "." : !total ? "Project total exceeds the supported range." : "";
+  }
+  function changeRows(index, operation) {
+    const rows = current().rows;
+    if (operation === "delete") {
+      const [removed] = rows.splice(index,1);
+      if (removed.groupId) {
+        const remaining = rows.filter(row => row.groupId === removed.groupId);
+        if (remaining.length && rows[index]?.groupId !== removed.groupId) index -= 1;
+        if (remaining.length === 1) delete remaining[0].groupId;
+      }
+    } else rows.splice(index,0,operation === "copy" ? {...rows[index-1]} : Costing.blank());
+    selected = Math.max(0, Math.min(index,rows.length-1));
+    save(); render();
+    if (rows.length) focusField("name");
+    else $("[data-action=add]").focus();
+  }
+  function addVariant() {
+    const rows = current().rows, row = rows[selected];
+    const group = activeGroup(rows);
+    let id = row.groupId;
+    if (!id) {
+      id = "item-" + rows.length;
+      while (rows.some(item => item.groupId === id)) id += "-";
+      row.groupId = id;
+    }
+    selected = group[group.length - 1] + 1;
+    rows.splice(selected,0,{
+      ...Costing.blank(), groupId:id, name:row.name, remarks:row.remarks,
+      materialMeasure:row.materialMeasure, installationMeasure:row.installationMeasure
+    });
+    save(); render(); focusField("specification");
+  }
+  function setItemField(key, value) {
+    const rows = current().rows;
+    activeGroup(rows).forEach(index => { rows[index][key] = value; });
+  }
+  function specificationField(value = "") {
+    const field = document.createElement("div");
+    field.className = "spec-field";
+    field.innerHTML = `<input name="specification" maxlength="180" aria-label="Material detail" placeholder="e.g. 22 gauge, 600 × 400 mm" value="${esc(value)}">
+      ${small("removeSpec","Remove material detail","close")}`;
+    return field;
+  }
+  function materialDialog(index) {
+    const material = state.materials[index];
+    dialog(material ? "Edit material" : "Add material",
+      `<label class="field">Material name<input name="name" maxlength="100" required autofocus pattern=".*\\S.*" placeholder="e.g. GI ducting" value="${esc(material?.name || "")}"></label>
+      <div class="spec-editor"><h3>Material details</h3><p>Add each size, gauge or configuration as a separate option.</p>
+      <div id="spec-fields"></div>${button("addSpec","Add material detail","plus","text-button")}</div>
+      ${material ? button("deleteMaterial","Delete material","trash","text-button red",`data-id="${index}"`) : ""}`,
+      "Save material",data => {
+        const name = String(data.get("name")).trim();
+        if (!name) return;
+        const duplicate = state.materials.some((item,i) => i !== index && normalize(item.name) === normalize(name));
+        if (duplicate) {
+          const input = modal.querySelector("input[name=name]");
+          input.setCustomValidity("A material with this name already exists.");
+          input.reportValidity();
+          return;
+        }
+        const specs = data.getAll("specification").map(value => String(value).trim()).filter(Boolean);
+        const specifications = specs.filter((spec,i) => specs.findIndex(option => normalize(option) === normalize(spec)) === i);
+        const entry = {name,specifications};
+        if (material) state.materials[index] = entry;
+        else state.materials.push(entry);
+        catalogQuery = "";
+        modal.close();
+        const saved = save(false);
+        render();
+        const savedIndex = material ? index : state.materials.length-1;
+        $(`[data-action=editMaterial][data-id="${savedIndex}"]`)?.focus();
+        if (saved) notify("Material saved.");
+      });
+    const fields = $("#spec-fields");
+    (material?.specifications.length ? material.specifications : [""]).forEach(value => fields.append(specificationField(value)));
+  }
+
+  function closeChoices(input) {
+    input.setAttribute("aria-expanded","false");
+    input.removeAttribute("aria-activedescendant");
+    const picker = input.closest(".picker");
+    picker.querySelector(".choices").hidden = true;
+    picker.querySelector(".choice-message").hidden = true;
+  }
+  function showChoices(input, showAll = false) {
+    const row = current().rows[selected];
+    const choices = input.id === "name" ? state.materials.map(item => item.name).sort((a,b) => a.localeCompare(b)) :
+      catalogMatch(row.name)?.specifications || [];
+    const query = showAll ? "" : normalize(input.value);
+    const values = choices.filter(value => normalize(value).includes(query));
+    const picker = input.closest(".picker");
+    const list = picker.querySelector(".choices"), message = picker.querySelector(".choice-message");
+    input.removeAttribute("aria-activedescendant");
+    input.setAttribute("aria-expanded",String(!!values.length));
+    list.innerHTML = values.map((value,index) => `<li id="${input.id}-choice-${index}" role="option" aria-selected="false" data-choice>${esc(value)}</li>`).join("");
+    list.hidden = !values.length;
+    message.hidden = !!values.length;
+    message.textContent = query ? "No matches. You can keep the value you typed." : input.id === "name" ?
+      "Add materials in the Materials tab or enter a name here." : "Enter a material detail for this item.";
+  }
+  function choose(input, option) {
+    const row = current().rows[selected], nameChanged = input.id === "name" && normalize(row.name) !== normalize(option.textContent);
+    if (input.id === "name") setItemField("name",option.textContent);
+    else row.specification = option.textContent;
+    input.value = option.textContent;
+    if (nameChanged) {
+      row.specification = "";
+      $("#specification").value = "";
+    }
+    save(); updateEstimate();
+    input.focus({preventScroll:true}); closeChoices(input);
+  }
+  function pickerKey(e, input) {
+    const list = input.closest(".picker").querySelector(".choices");
+    if (e.key === "Escape") {
+      closeChoices(input);
+      return;
+    }
+    if (e.key === "Enter" && input.hasAttribute("aria-activedescendant")) {
+      e.preventDefault();
+      choose(input,document.getElementById(input.getAttribute("aria-activedescendant")));
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (list.hidden) showChoices(input,true);
+      const options = Array.from(list.children);
+      if (!options.length) return;
+      const active = options.findIndex(option => option.getAttribute("aria-selected") === "true");
+      const next = e.key === "ArrowDown" ? Math.min(active+1,options.length-1) : active < 0 ? options.length-1 : Math.max(active-1,0);
+      options[active]?.setAttribute("aria-selected","false");
+      options[next].setAttribute("aria-selected","true");
+      input.setAttribute("aria-activedescendant",options[next].id);
+      options[next].scrollIntoView({block:"nearest"});
+    } else if (e.key === "Enter") {
+      closeChoices(input);
+    }
+  }
+
+  document.addEventListener("click",event => {
+    if (!(event.target instanceof Element)) return;
+    const choice = event.target.closest("[data-choice]");
+    if (choice) {
+      choose(choice.closest(".picker").querySelector("input"),choice);
+      return;
+    }
+    const target = event.target.closest("[data-action]");
+    closeMenu();
+    if (!(target instanceof HTMLElement)) return;
+    if (hosted && staffPage !== "workspace") {
+      const action = target.dataset.action;
+      if (action === "retry-login" && ["error","pending"].includes(staffPage)) initializeStaff();
+      if (action === "sign-out" && staffSignedIn) signOutStaff();
+      if (action === "show-signup" || action === "show-login") {
+        staffPage = action === "show-signup" ? "signup" : "login";
+        staffMessage = globalThis.YKStaffConfig ? "" : "Workspace setup is pending. Sign-in will be available once it’s connected.";
+        render();
+        $("#staff-username")?.focus();
+      }
+      return;
+    }
+    const p = current(), id = Number(target.dataset.id ?? state.active), item = Number(target.dataset.id ?? selected);
+    const attrs = `data-id="${id}"`;
+    switch (target.dataset.action) {
+      case "close": modal.close(); break;
+      case "sign-out": if (hosted) signOutStaff(); break;
+      case "retry-save": if (hosted) staffWriter?.flush(); break;
+      case "account-settings": if (hosted) accountSettings(); break;
+      case "help":
+        dialog("Working with estimates",`<p>Create a project on Home. Use Materials to save names and details for reuse.</p>
+          <p>Add an item to the estimate and search for its material. Choose a saved material detail or enter one for this project.</p>
+          <p>Type a measuring unit and enter its quantity and rate. Add a material detail to cost another size or gauge under the same item.</p>
+          <p>${hosted ? "Projects are saved to the shared workspace." : "Projects are saved in this browser."} Excel exports are separate copies.</p>`);
+        break;
+      case "new": projectDialog(-1); break;
+      case "rename": projectDialog(id); break;
+      case "open": navigate(id); break;
+      case "switch":
+        menu(target,state.projects.map((project,i) => button("open",esc(project.name),state.active === i ? "check" : "folder","",`data-id="${i}"`)).join("") + button("new","New project","plus","text-button"));
+        break;
+      case "projectMenu":
+        menu(target,button("rename","Rename","edit","",attrs) + button("deleteProject","Delete project","trash","red",attrs));
+        break;
+      case "deleteProject":
+        dialog("Delete project?",`<p>Remove <strong>${esc(state.projects[id].name)}</strong> and its items from this browser?</p>`,"Delete project",() => {
+          modal.close();
+          state.projects.splice(id,1);
+          if (id <= state.active) state.active = Math.max(0,state.active-1);
+          selected = 0;
+          save(false); render();
+        },true);
+        break;
+      case "add": changeRows(p.rows.length,"add"); break;
+      case "addVariant":
+        if (p.rows[selected].name.trim()) addVariant();
+        else { notify("Enter the material name first."); focusField("name"); }
+        break;
+      case "selectVariant":
+        selected = item;
+        render();
+        $(`[data-action=selectVariant][data-id="${selected}"]`).focus();
+        break;
+      case "selectItem":
+        selected = item;
+        render();
+        $(`[data-action=selectItem][data-id="${selected}"]`).focus();
+        break;
+      case "rowMenu":
+        {
+          const variant = activeGroup(p.rows).length > 1;
+          menu(target,button("duplicate",variant ? "Duplicate material detail" : "Duplicate item","copy") +
+            button("insert","Insert item below","plus") +
+            button("delete",variant ? "Delete material detail" : "Delete item","trash","red"));
+        }
+        break;
+      case "duplicate": changeRows(item+1,"copy"); break;
+      case "insert": changeRows(activeGroup(p.rows).at(-1)+1,"add"); break;
+      case "delete": {
+        const variant = activeGroup(p.rows).length > 1;
+        const label = variant ? "material detail" : "item";
+        const name = variant ? variantName(p.rows[item],activeGroup(p.rows).indexOf(item)) : itemName(p.rows[item]);
+        dialog(`Delete ${label}?`,`<p>Remove ${esc(name)} from this estimate?</p>`,`Delete ${label}`,() => {
+          modal.close(); changeRows(item,"delete");
+        },true);
+        break;
+      }
+      case "newMaterial": materialDialog(-1); break;
+      case "editMaterial": materialDialog(id); break;
+      case "addSpec": {
+        const field = specificationField();
+        $("#spec-fields").append(field);
+        field.querySelector("input").focus();
+        break;
+      }
+      case "removeSpec":
+        target.closest(".spec-field").remove();
+        $("[data-action=addSpec]").focus();
+        break;
+      case "deleteMaterial":
+        modal.close();
+        dialog("Delete material?",`<p>Remove <strong>${esc(state.materials[id].name)}</strong> from the library? Items already in estimates retain their details.</p>`,"Delete material",() => {
+          modal.close(); state.materials.splice(id,1); save(false); render();
+          $("#catalog-search").focus();
+        },true);
+        break;
+      case "clearSearch":
+        catalogQuery = ""; $("#catalog-search").value = ""; $("#catalog-list").innerHTML = catalogList(); $("#catalog-search").focus();
+        break;
+      case "picker": {
+        const input = document.getElementById(target.dataset.for);
+        const picker = input.closest(".picker");
+        const wasOpen = Boolean(picker.querySelector(".choices:not([hidden]),.choice-message:not([hidden])"));
+        input.focus();
+        if (wasOpen) closeChoices(input);
+        else showChoices(input,true);
+        break;
+      }
+      case "settings":
+        dialog("Calculations",`<p><b>Unit rates</b><br>Enter the purchase and installation rates in ₹ per unit. Each section’s base cost is its quantity multiplied by its rate.</p>
+          <p><b>Charges</b><br>Percentage charges use the base cost in their own section. Rupee charges add once per line. Margins apply after charges.</p>
+          <fieldset><legend>Percentage margins for this project</legend>
+          <label><input type="radio" name="method" value="markup" ${p.method === "markup" ? "checked" : ""}>Markup on cost<span>₹1,000 plus 20% gives ₹1,200</span></label>
+          <label><input type="radio" name="method" value="margin" ${p.method === "margin" ? "checked" : ""}>Gross margin<span>₹1,000 divided by (1 − 20%) gives ₹1,250</span></label></fieldset>
+          <p>Fixed ₹ margins add directly to the relevant subtotal. Blank charges count as zero.</p>
+          <p><b>Selling price</b><br>Material total + installation total, each rounded to the nearest paise. Displayed charge amounts round separately, so adding them by hand can differ slightly.</p>`,"Apply",data => {
+            p.method = data.get("method");
+            modal.close(); save(); render();
+          });
+        break;
+      case "export": download(p); break;
+    }
+  });
+  main.addEventListener("submit", async event => {
+    if (!hosted || !staffClient || !["login","signup"].includes(staffPage) || event.target.id !== `staff-${staffPage}`) return;
+    event.preventDefault();
+    const fields = new FormData(event.target);
+    staffEmail = String(fields.get("username") || "").trim().toLowerCase();
+    const credentials = {email:staffEmail + "@users.yk-associates.invalid",password:String(fields.get("password"))};
+    const signup = staffPage === "signup";
+    if (!/^[a-z0-9_]{3,30}$/.test(staffEmail)) {
+      staffMessage = "Use 3–30 letters, numbers or underscores for the username.";
+      render();
+      $("#staff-username")?.focus();
+      return;
+    }
+    staffPage = "loading";
+    render();
+    try {
+      const {data,error} = signup ? await staffClient.auth.signUp(credentials) : await staffClient.auth.signInWithPassword(credentials);
+      if (error) {
+        staffPage = signup ? "signup" : "login";
+        staffMessage = signup ? "Could not create the account. Check the username and password or try again later." :
+            error.status === 400 ? "Check your username and password and try again." : "Could not sign in. Please try again.";
+        render();
+        $("#staff-password")?.focus();
+      } else if (signup) {
+        if (data.session) await staffClient.auth.signOut({scope:"local"});
+        staffPage = "verify";
+        render();
+      } else await openStaffWorkspace(data.user);
+    } catch {
+      staffPage = "error";
+      staffMessage = "Could not load the workspace. Check your connection and try again.";
+      render();
+    }
+  });
+  main.addEventListener("input", e => {
+    const input = e.target;
+    if (input instanceof HTMLTextAreaElement && input.id === "item-remarks") {
+      setItemField("remarks",input.value);
+      save();
+      return;
+    }
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.id === "catalog-search") {
+      catalogQuery = input.value;
+      $("#catalog-list").innerHTML = catalogList();
+      return;
+    }
+    if (input.dataset.projectKey) {
+      if (input.dataset.projectKey === "name") return;
+      current()[input.dataset.projectKey] = input.value;
+      save();
+      return;
+    }
+    const key = input.dataset.key;
+    if (!key) return;
+    if (key === "name") setItemField("name",input.value);
+    else current().rows[selected][key] = input.value;
+    if (input.hasAttribute("data-picker")) showChoices(input);
+    save(); updateEstimate();
+  });
+  modal.addEventListener("input",e => {
+    if (e.target instanceof HTMLInputElement) e.target.setCustomValidity("");
+  });
+  main.addEventListener("change",e => {
+    const control = e.target;
+    if (control instanceof HTMLSelectElement && control.id === "item-select") {
+      selected = Number(control.value); render(); $("#item-select").focus();
+      return;
+    }
+    if (control instanceof HTMLInputElement && control.dataset.projectKey === "name") {
+      const name = control.value.trim();
+      if (name) {
+        current().name = name;
+        save();
+      }
+      control.value = current().name;
+      return;
+    }
+    if (!(control instanceof HTMLInputElement) || !control.checked) return;
+    const key = control.dataset.priceUnit;
+    if (!key) return;
+    const row = current().rows[selected];
+    const previous = isRate(key,row) ? "pct" : "inr";
+    row[key+previous] = row[key] ?? "";
+    row[key+"Unit"] = control.value;
+    row[key] = row[key+control.value] || "";
+    $(`#${key}`).value = calculate(row,current().method).errors[key] ? row[key] : price(row,key);
+    save(); updateEstimate();
+  });
+  main.addEventListener("pointerdown",e => {
+    if (e.target instanceof Element && e.target.closest("[data-choice],.picker-toggle")) e.preventDefault();
+  });
+  for (const type of ["focusin","focusout"]) {
+    main.addEventListener(type,e => {
+      const input = e.target;
+      if (!(input instanceof HTMLInputElement) || !input.dataset.key) return;
+      if (input.hasAttribute("data-picker")) {
+        if (type === "focusout") closeChoices(input);
+        return;
+      }
+      const key = input.dataset.key, row = current().rows[selected];
+      if (!keys.includes(key)) return;
+      if (type === "focusin") { input.value = row[key] ?? ""; input.select(); }
+      else if (input.getAttribute("aria-invalid") !== "true") input.value = price(row,key);
+    });
+  }
+  document.addEventListener("keydown",e => {
+    if (modal.open) {
+      if (e.key === "Escape") { e.preventDefault(); modal.close(); }
+      return;
+    }
+    if (!popup.hidden) {
+      if (e.key === "Escape") { closeMenu(); popupOwner.focus(); return; }
+      if (["ArrowUp","ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+        const options = Array.from(popup.querySelectorAll("button"));
+        options[(options.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length].focus();
+      }
+    } else if (e.target instanceof HTMLInputElement && e.target.hasAttribute("data-picker")) pickerKey(e,e.target);
+  });
+  document.addEventListener("focusin",e => { if (!popup.hidden && !popup.contains(e.target)) closeMenu(); });
+  window.addEventListener("resize",closeMenu);
+  window.addEventListener("hashchange",render);
+  window.addEventListener("storage",e => {
+    if (hosted || (e.key !== storeKey && e.key !== null) || storagePaused || !storageOK) return;
+    try {
+      if (e.storageArea !== localStorage) return;
+      const snapshot = localStorage.getItem(storeKey);
+      if (snapshot === storedSnapshot) return;
+      const incoming = readWorkspace(snapshot);
+      incoming.materials ??= state.materials;
+      if (incoming.active !== state.active) selected = 0;
+      state = incoming;
+      storedSnapshot = snapshot;
+    } catch {
+      storagePaused = true;
+      showStorageWarning("Browser data changed. This workspace is now only in memory.");
+      return;
+    }
+    selected = Math.min(selected,Math.max(0,(current()?.rows.length || 0)-1));
+    modal.close(); render(); notify("Workspace updated in another tab.");
+  });
+  document.querySelectorAll("[data-icon]").forEach(el => el.insertAdjacentHTML("afterbegin",icon(el.getAttribute("data-icon"),19)));
+  if (hosted) {
+    window.addEventListener("focus",refreshPending);
+    window.addEventListener("beforeunload",event => {
+      if (!staffWriter?.isDirty()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    });
+    initializeStaff();
+  } else {
+    save(false);
+    render();
+  }
+})();
+
+</script>
+</body>
+</html>

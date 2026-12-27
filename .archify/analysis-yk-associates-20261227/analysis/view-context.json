@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "cf9dd57e81e5ed9681e523e1b291a3e75207326389f29ce5f7f47ad04a6f83e2",
+    "findingsSha256": "36905df5186347f92d51d8a73deaa6cc67cca2e29b0b30bbd042b531baee2ee4"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node /Users/nani/.codex/skills/archify/bin/archify.mjs start '/Applications/Portfolio Projects/YK-Associates' --out '/Applications/Portfolio Projects/YK-Associates/.archify/analysis-yk-associates-20261227' --locale en --language ts --baseline '/Applications/Portfolio Projects/YK-Associates/.archify/analysis-yk-associates-20261227/baseline.json' --quality standard",
+      "shell": "POSIX sh"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [],
+    "boundaries": null
+  }
+}

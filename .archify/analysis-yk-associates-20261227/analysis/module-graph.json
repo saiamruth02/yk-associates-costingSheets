@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "revision": null,
+    "baseRevision": null,
+    "sourceKind": "working-tree",
+    "root": ".",
+    "url": null,
+    "language": "ts",
+    "adapter": "typescript@5.9.3",
+    "adapterRevision": 30,
+    "snapshotId": "0a4cd352fa36ef3bd90c358c6e5559417d8cdf45dd7e7c8781d3cd6d59faf0cd"
+  },
+  "grouping": {
+    "depth": 2,
+    "packageBoundaries": true,
+    "groups": []
+  },
+  "excluded": {
+    "roles": [
+      "generated",
+      "test"
+    ],
+    "files": 1
+  },
+  "modules": [
+    {
+      "id": "app",
+      "label": "app.js",
+      "path": "",
+      "files": 1,
+      "loc": 685,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "app.js"
+      ]
+    },
+    {
+      "id": "build-review",
+      "label": "build-review.cjs",
+      "path": "",
+      "files": 1,
+      "loc": 12,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "build-review.cjs"
+      ]
+    },
+    {
+      "id": "costing",
+      "label": "costing.js",
+      "path": "",
+      "files": 1,
+      "loc": 118,
+      "fanIn": 1,
+      "fanOut": 0,
+      "instability": 0,
+      "entry": [
+        "costing.js"
+      ]
+    },
+    {
+      "id": "excel",
+      "label": "excel.js",
+      "path": "",
+      "files": 1,
+      "loc": 186,
+      "fanIn": 0,
+      "fanOut": 1,
+      "instability": 1,
+      "entry": [
+        "excel.js"
+      ]
+    },
+    {
+      "id": "icons",
+      "label": "icons.js",
+      "path": "",
+      "files": 1,
+      "loc": 48,
+      "fanIn": 0,
+      "fanOut": 0,
+      "instability": null,
+      "entry": [
+        "icons.js"
+      ]
+    }
+  ],
+  "fileModules": {
+    "app.js": "app",
+    "build-review.cjs": "build-review",
+    "costing.js": "costing",
+    "excel.js": "excel",
+    "icons.js": "icons"
+  },
+  "edges": [
+    {
+      "from": "excel",
+      "to": "costing",
+      "weight": 1,
+      "kinds": {
+        "conditional": 1,
+        "eager": 0,
+        "lazy": 1,
+        "require": 1
+      },
+      "evidence": [
+        {
+          "file": "excel.js",
+          "line": 5,
+          "to": "costing.js",
+          "lazy": true,
+          "conditional": true
+        }
+      ]
+    }
+  ],
+  "unresolved": {
+    "external": 4,
+    "outside": 0,
+    "unknown": 0,
+    "opaque": 0
+  }
+}

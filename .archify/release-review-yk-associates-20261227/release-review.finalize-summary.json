@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "explainer",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/candidate.archify.md",
+    "sha256": "b6564058cefb0537f69f91182a7ad7e13d7151acab9a7b25e510472db09a0a31",
+    "bytes": 4089
+  },
+  "artifact": {
+    "path": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/release-review.html",
+    "sha256": "68a21aca7afdf22dd886bb3769a3b2fb194159fbee2b735241de347be457cb81",
+    "bytes": 622480
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "not-run"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/release-review.finalize.json",
+    "summaryReceipt": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/release-review.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1062,
+  "browserCheck": {
+    "requested": false,
+    "ran": false
+  }
+}

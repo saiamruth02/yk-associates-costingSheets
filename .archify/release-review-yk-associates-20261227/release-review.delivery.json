@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "34169bcc-0598-4ef3-8e9a-bd9d9a746a85",
+  "status": "current",
+  "command": "deliver",
+  "type": "explainer",
+  "input": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/candidate.archify.md",
+  "output": "/Applications/Portfolio Projects/YK-Associates/.archify/release-review-yk-associates-20261227/release-review.html",
+  "specification": {
+    "sha256": "b6564058cefb0537f69f91182a7ad7e13d7151acab9a7b25e510472db09a0a31",
+    "bytes": 4089
+  },
+  "artifact": {
+    "sha256": "68a21aca7afdf22dd886bb3769a3b2fb194159fbee2b735241de347be457cb81",
+    "bytes": 622480
+  },
+  "explainer": {
+    "preparedSha256": "9b5aa70cd65dcaefb944af2cf56680956d049b9df261d235c994e22c872738cd",
+    "dependencies": [
+      {
+        "kind": "diagram-spec",
+        "id": "planned-hosting",
+        "inline": true,
+        "sha256": "b13361721fbe9dcb19d6fd7221a142179437e264f772d835383f64376cd1e391",
+        "bytes": 848
+      }
+    ]
+  }
+}
