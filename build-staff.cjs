@@ -4,8 +4,14 @@ const path = require("node:path");
 
 const url = process.env.YK_SUPABASE_URL?.trim().replace(/\/$/, "");
 const publishableKey = process.env.YK_SUPABASE_PUBLISHABLE_KEY?.trim();
-if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || "") || !/^sb_publishable_[a-zA-Z0-9_-]+$/.test(publishableKey || "")) {
-  console.error("Set YK_SUPABASE_URL and YK_SUPABASE_PUBLISHABLE_KEY with the Supabase project URL and publishable key.");
+const urlIsValid = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || "");
+const keyIsValid = /^sb_publishable_[a-zA-Z0-9_-]+$/.test(publishableKey || "");
+if (!urlIsValid || !keyIsValid) {
+  console.error("Supabase build configuration is invalid:");
+  if (!url) console.error("- YK_SUPABASE_URL is missing from this build environment.");
+  else if (!urlIsValid) console.error("- YK_SUPABASE_URL must be a project URL like https://<project-ref>.supabase.co (a trailing slash is allowed).");
+  if (!publishableKey) console.error("- YK_SUPABASE_PUBLISHABLE_KEY is missing from this build environment.");
+  else if (!keyIsValid) console.error("- YK_SUPABASE_PUBLISHABLE_KEY must use the sb_publishable_ key format. Legacy anon keys are not accepted.");
   process.exit(1);
 }
 
