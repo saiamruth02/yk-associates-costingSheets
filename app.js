@@ -68,7 +68,7 @@
     ["22 gauge · 600 × 400 mm", "24 gauge · 400 × 250 mm"], ["19 mm · closed cell"], ["300 × 300 mm · 4-way"]
   ];
   state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
-  const page = () => location.hash === "#materials" ? "materials" : location.hash === "#home" || !current() ? "home" : "estimate";
+  const page = () => location.hash === "#materials" ? "materials" : location.hash === "#summary" ? "summary" : location.hash === "#home" || !current() ? "home" : "estimate";
   const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
   const results = p => p.rows.map(r => calculate(r, p.method));
   const cloudLabels = {saved:"Saved online", pending:"Saving changes…", error:"Changes not saved", conflict:"Workspace changed elsewhere"};
@@ -143,11 +143,11 @@
       '<div class="empty">Create a project to start your first cost estimate.</div>'}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
   }
-  function navigate(index) {
+  function navigate(index, destination = "estimate") {
     if (state.active !== index || page() !== "estimate") selected = 0;
     state.active = index;
     save(false);
-    if (location.hash !== "#estimate") location.hash = "estimate";
+    if (location.hash !== "#" + destination) location.hash = destination;
     else render();
   }
   function closeMenu() {
@@ -394,6 +394,36 @@
       <section class="panel catalog-panel"><div class="catalog-toolbar"><h2>Material library <span class="count">${state.materials.length}</span></h2>
       <div class="search-box">${icon("search",18)}<input id="catalog-search" type="search" aria-label="Search materials and their details" placeholder="Search materials" value="${esc(catalogQuery)}"></div></div>
       <div id="catalog-list">${catalogList()}</div></section>`;
+  }
+
+  function summaryView(project) {
+    if (!project) return `<div class="heading"><h1>Summary</h1></div>
+      <section class="panel empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
+    const list = results(project), total = totals(list);
+    const margin = (row,key) => {
+      const raw = row[key] ?? "";
+      return raw === "" ? "—" : isRate(key,row) ? esc(raw) + "%" : "₹" + esc(raw);
+    };
+    const entries = project.rows.map((row,index) => {
+      const result = list[index];
+      return `<tr>
+        <th scope="row">${esc(itemName(row))}</th><td>${esc(row.make || "—")}</td><td>${esc(row.specification || "—")}</td>
+        <td>${money(result.amounts.cost)}</td><td>${margin(row,"materialRate")}</td><td>${money(result.material)}</td>
+        <td>${money(result.amounts.install)}</td><td>${margin(row,"installRate")}</td><td>${money(result.installation)}</td><td>${money(result.selling)}</td>
+      </tr>`;
+    }).join("");
+    return `<div class="heading summary-heading"><div><h1>Summary</h1><p>${esc(project.name)}</p>
+      <span id="status" role="status">${status()}</span></div>
+      <div class="actions">${button("switch","Switch project","down","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      ${project.rows.length ? `<div class="panel summary-table-wrap" tabindex="0" role="region" aria-label="Project costing summary, scroll horizontally for all columns">
+        <table class="summary-table"><thead><tr><th scope="col">Material name</th><th scope="col">Make</th><th scope="col">Material detail</th>
+          <th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
+          <th scope="col">Installation cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal installation</th><th scope="col">Total selling price</th></tr></thead>
+        <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="5">Project total</th><td>${money(total?.material)}</td>
+          <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
+        <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
+        ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
+      : `<section class="panel empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
   }
 
   function renderStaffGate() {
@@ -645,8 +675,8 @@
     }
     const view = page();
     document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-    document.title = (view === "estimate" ? "Cost Estimate" : view === "home" ? "Home" : "Materials") + " | YK Associates";
-    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "home" ? homeView() : catalogView();
+    document.title = (view === "estimate" ? "Cost Estimate" : view === "home" ? "Home" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "home" ? homeView() : view === "summary" ? summaryView(current()) : catalogView();
     if (view === "estimate") updateEstimate();
     if (focusNewItem) {
       focusNewItem = false;
@@ -923,7 +953,7 @@
         break;
       case "new": projectDialog(-1); break;
       case "rename": projectDialog(id); break;
-      case "open": navigate(id); break;
+      case "open": navigate(id,page() === "summary" ? "summary" : "estimate"); break;
       case "switch":
         menu(target,state.projects.map((project,i) => button("open",esc(project.name),state.active === i ? "check" : "folder","",`data-id="${i}"`)).join("") + button("new","New project","plus","text-button"));
         break;
