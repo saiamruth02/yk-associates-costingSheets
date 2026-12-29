@@ -90,7 +90,7 @@ globalThis.EstimateExcel = (() => {
 
   function sheet(project, results, total, withLogo) {
     const columns = [
-      ["A","Material name",29], ["B","Material detail",30], ["C","Make",20],
+      ["A","Material name",29], ["B","Make",20], ["C","Material detail",30],
       ["D","Item remarks",36], ["E","Item subtotal",19]
     ];
     function addColumn(heading, width) {
@@ -137,8 +137,8 @@ globalThis.EstimateExcel = (() => {
     });
     const method = project.method === "margin" ? "gross margin" : "markup on cost";
     const rows = [
-      row(1,str("A1","YK Associates / Cost Estimate" + (project.sample ? " (Sample)" : ""),cellStyle.title)+
-        str("I1",`Enter 15 for 15%. Percentage charges use the section base cost and fixed charges apply once per line. Percentage margins use ${method}.${sections.some(section => section.custom.length) ? " Custom charges are added after margin." : ""}`,cellStyle.text),30),
+      row(1,str(withLogo ? "B1" : "A1","YK Associates / Cost Estimate" + (project.sample ? " (Sample)" : ""),cellStyle.title)+
+        str("I1",`Enter 15 for 15%. Percentage charges use the section base cost and fixed charges apply once per line. Percentage margins use ${method}.${sections.some(section => section.custom.length) ? " Custom charges are added after margin." : ""}`,cellStyle.text),withLogo ? 78 : 30),
       row(2,str("A2","Project name : " + project.name,cellStyle.project)),
       row(3,str("A3","Client",cellStyle.project)+str("B3",project.client || "",cellStyle.text)+
         str("C3","Architect",cellStyle.project)+str("D3",project.architect || "",cellStyle.text),
@@ -167,7 +167,7 @@ globalThis.EstimateExcel = (() => {
         num("E"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
           `ROUND(${group.map(index => combinedColumn+(index+firstItem)).join("+")},2)`) : "";
       const itemRemarks = pricing.remarksFor(item);
-      rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,spec,cellStyle.text)+str("C"+n,item.make || "",cellStyle.text)+
+      rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,item.make || "",cellStyle.text)+str("C"+n,spec,cellStyle.text)+
         str("D"+n,itemRemarks,cellStyle.text)+subtotal+breakdown+
         num(combinedColumn+n,result.selling/100,cellStyle.combined,`ROUND(${material.totalColumn}${n}+${installation.totalColumn}${n},2)`),
         Math.max(24,wrappedHeight(item.name,24),wrappedHeight(spec,26),wrappedHeight(itemRemarks,34),
@@ -185,7 +185,7 @@ globalThis.EstimateExcel = (() => {
     const unitRanges = unitColumns.map(unit => `${unit}${firstItem}:${unit}${lastItem}`).join(" ");
     return `<worksheet xmlns="${ns}" xmlns:r="${rel}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane xSplit="2" ySplit="${headerRow}" topLeftCell="C${firstItem}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
       <cols>${cols}</cols><sheetData>${rows.join("")}</sheetData>
-      <mergeCells count="7"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/>
+      <mergeCells count="7"><mergeCell ref="${withLogo ? "B1:E1" : "A1:E1"}"/><mergeCell ref="A2:E2"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/>
         <mergeCell ref="I1:${combinedColumn}1"/>
         ${sections.map(section => `<mergeCell ref="${section.quantity}6:${section.totalColumn}6"/>`).join("")}</mergeCells>
       <dataValidations count="1"><dataValidation type="list" showErrorMessage="1" sqref="${unitRanges}"><formula1>"%,₹"</formula1></dataValidation></dataValidations>
@@ -222,11 +222,11 @@ globalThis.EstimateExcel = (() => {
 
   function logoParts(logo, pkg) {
     const drawing = "http://schemas.openxmlformats.org/drawingml/2006";
-    const logoWidth = 138 * 9525, logoHeight = 98 * 9525;
+    const logoWidth = 90 * 9525, logoHeight = 64 * 9525;
     return {
       "xl/worksheets/_rels/sheet1.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`,
       "xl/drawings/drawing1.xml":`<xdr:wsDr xmlns:xdr="${drawing}/spreadsheetDrawing" xmlns:a="${drawing}/main" xmlns:r="${rel}">
-        <xdr:oneCellAnchor><xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+        <xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>47625</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>47625</xdr:rowOff></xdr:from>
           <xdr:ext cx="${logoWidth}" cy="${logoHeight}"/>
           <xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="YK Associates logo" descr="YK Associates"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
             <xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>

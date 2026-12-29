@@ -103,8 +103,8 @@ test("export one costing row per material detail with item and project totals", 
   const bytes = await build(project,results,totals(results)).text();
   assert.ok(bytes.includes("Test client"));
   assert.match(bytes, /<c r="A2"[^>]+><is><t[^>]+>Project name : Duct estimate<\/t>/);
-  assert.match(bytes, /<c r="B8"[^>]+><is><t[^>]+>24 gauge<\/t>/);
-  assert.match(bytes, /<c r="B10"[^>]+><is><t[^>]+>22 gauge<\/t>/);
+  assert.match(bytes, /<c r="C8"[^>]+><is><t[^>]+>24 gauge<\/t>/);
+  assert.match(bytes, /<c r="C10"[^>]+><is><t[^>]+>22 gauge<\/t>/);
   assert.match(bytes, /<c r="D7"[^>]+><is><t[^>]+>Item remarks<\/t>/);
   assert.match(bytes, /<c r="D8"[^>]+><is><t[^>]+>Confirm finish\n\nFor exposed ductwork<\/t>/);
   assert.match(bytes, /<c r="D10"[^>]+><is><t[^>]+>For concealed ductwork<\/t>/);
@@ -124,11 +124,11 @@ test("group material and installation columns and put the combined total last",a
   assert.deepEqual(sums,{material:44504010,installation:7282000,selling:51786010});
   const bytes = await build(p,list,sums).text();
   assert.ok(bytes.includes('=2+2 &amp; &lt;test&gt;</t>'));
-  assert.match(bytes, /<c r="B8"[^>]+><is><t[^>]+>22 gauge &amp; &lt;600 × 400&gt;<\/t>/);
+  assert.match(bytes, /<c r="C8"[^>]+><is><t[^>]+>22 gauge &amp; &lt;600 × 400&gt;<\/t>/);
   const headings = [...bytes.matchAll(/<c r="([A-Z]+)7"[^>]+><is><t[^>]+>([^<]+)<\/t>/g)]
     .map(([,column,name]) => [column,name]);
   assert.deepEqual(headings.slice(0,5), [
-    ["A","Material name"], ["B","Material detail"], ["C","Make"], ["D","Item remarks"], ["E","Item subtotal"]
+    ["A","Material name"], ["B","Make"], ["C","Material detail"], ["D","Item remarks"], ["E","Item subtotal"]
   ]);
   assert.equal(headings.length,30);
   assert.deepEqual(headings.slice(-3), [["AB","Margin unit"], ["AC","Installation total"], ["AD","Material + Installation"]]);

@@ -359,8 +359,8 @@
       ${row ? `<article class="panel costing-sheet"><section class="editor-card details">
         <div class="editor-title">${costHead("Item details","box")}<div class="actions">${button("addVariant","Add material detail","plus","outline")}${small("rowMenu","Item actions","more")}</div></div>
         <div class="detail-fields">${picker("name","Material name",row.name,"Select material")}
-        ${picker("specification","Material detail",row.specification || "","Select detail")}
-        <label class="field" for="make">Make<input id="make" data-key="make" maxlength="100" autocomplete="off" placeholder="e.g. Blue Star" value="${esc(row.make || "")}"></label></div>
+        <label class="field" for="make">Make<input id="make" data-key="make" maxlength="100" autocomplete="off" placeholder="e.g. Blue Star" value="${esc(row.make || "")}"></label>
+        ${picker("specification","Material detail",row.specification || "","Select detail")}</div>
         ${variantList(project.rows,list,group)}
         </section>
         <div class="cost-columns">

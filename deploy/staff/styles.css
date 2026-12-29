@@ -143,7 +143,7 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .fields { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .measurement-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .measurement-fields label { overflow-wrap: anywhere; }
-.detail-fields { grid-template-columns: minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.8fr); }
+.detail-fields { grid-template-columns: minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.2fr); }
 .cost-columns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
 .cost-section { min-width: 0; padding: 16px 20px 12px; display: flex; flex-direction: column; }
 .cost-section + .cost-section { border-left: 1px solid var(--line); background: linear-gradient(180deg,#fdfaff,#fff 32%); }
