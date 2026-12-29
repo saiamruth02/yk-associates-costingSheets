@@ -5,10 +5,10 @@ const path = require("node:path");
 
 const files = new Map([
   ["/","index.html"], ["/index.html","index.html"],
-  ...["app.js","cloud-workspace.js","cloud-config.js","costing.js","excel.js","icons.js","styles.css","mark.svg","air.svg",
+  ...["app.js","cloud-workspace.js","cloud-config.js","costing.js","excel.js","icons.js","styles.css","mark.svg","logo.png","air.svg",
     "review/YK-Estimate.html"].map(name => ["/"+name,name])
 ]);
-const contentType = {".html":"text/html", ".css":"text/css", ".js":"application/javascript", ".svg":"image/svg+xml"};
+const contentType = {".html":"text/html", ".css":"text/css", ".js":"application/javascript", ".svg":"image/svg+xml", ".png":"image/png"};
 const url = process.env.YK_SUPABASE_URL?.trim().replace(/\/$/, "");
 const publishableKey = process.env.YK_SUPABASE_PUBLISHABLE_KEY?.trim();
 const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url || "") && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(publishableKey || "");

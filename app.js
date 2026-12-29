@@ -2,21 +2,21 @@
 (() => {
   const {icon} = globalThis.Art;
   const {Costing, EstimateExcel} = globalThis;
-  const {keys, materialKeys, installationKeys, isUnitPrice, calculate, totals, isRate, quantityKeys, quantity, measure, numberText} = Costing;
+  const {keys, materialKeys, installationKeys, isUnitPrice, calculate, totals, isRate, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey} = Costing;
   const $ = selector => document.querySelector(selector);
   const main = $("#screen"), modal = $("dialog"), popup = $("#popup");
+  const logoUrl = $("#yk-logo")?.href;
+  const workbookLogo = logoUrl ? fetch(logoUrl).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null) : null;
   const hosted = document.documentElement?.hasAttribute("data-staff");
   const storeKey = "yk.cost-estimates.v1";
   const esc = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;").replaceAll(">", "&gt;");
   const formats = [0, 2].map(digits => new Intl.NumberFormat("en-IN", {minimumFractionDigits: digits, maximumFractionDigits: digits}));
   const format = n => formats[Number(!Number.isInteger(n))].format(n);
   const money = p => p == null ? "—" : "₹" + format(p / 100);
-  function price(row, key) {
-    const input = row[key] ?? "";
+  function price(input = "") {
     const value = Number(numberText(input));
     return input !== "" && Number.isFinite(value) ? format(value) : input;
   }
-  const labels = {cost:"Purchase rate", labour:"Labour", transport:"Transport", materialRate:"Margin", install:"Installation rate", accessories:"Accessories", crew:"Labour", miscellaneous:"Miscellaneous", installRate:"Margin"};
   let state, storedSnapshot = null, storageOK = true, storagePaused = false;
   let timer, popupOwner, focusNewItem = false, selected = 0, catalogQuery = "";
   let staffPage = hosted ? "loading" : "workspace", staffMessage = "", staffEmail = "";
@@ -27,12 +27,19 @@
   function readWorkspace(snapshot) {
     const workspace = JSON.parse(snapshot);
     const isText = value => typeof value === "string";
-    const fieldKeys = ["specification", "materialMeasure", "installationMeasure", "remarks"];
+    const fieldKeys = ["specification", "materialMeasure", "installationMeasure", "remarks", "detailRemarks", "make"];
     const numericKeys = [...keys, ...quantityKeys];
+    const isAmount = value => value == null || isText(value) || typeof value === "number";
+    const isCharge = charge => charge && isText(charge.name) && ["inr","pct"].includes(charge.unit) &&
+      [charge.value,charge.inr,charge.pct].every(isAmount);
+    const isChargeList = value => value == null || (Array.isArray(value) && value.every(isCharge));
     const isRow = row => row && isText(row.name) &&
       fieldKeys.every(key => row[key] == null || isText(row[key])) &&
-      numericKeys.every(key => row[key] == null || isText(row[key]) || typeof row[key] === "number");
-    const isProject = project => project && isText(project.name) &&
+      numericKeys.every(key => isAmount(row[key])) &&
+      isChargeList(row.materialCharges) && isChargeList(row.installationCharges);
+    const isFieldNames = value => value == null || (typeof value === "object" && !Array.isArray(value) &&
+      Object.values(value).every(isText));
+    const isProject = project => project && isText(project.name) && isFieldNames(project.costFieldNames) &&
       Array.isArray(project.rows) && project.rows.every(isRow);
     const isMaterial = material => material && isText(material.name) &&
       Array.isArray(material.specifications) && material.specifications.every(isText);
@@ -185,7 +192,8 @@
         }
       });
   }
-  function download(p) {
+  async function download(p) {
+    const logo = await workbookLogo;
     if (!p.rows.length) return notify("Add at least one material before exporting.");
     for (const [i,row] of p.rows.entries()) {
       const key = Object.keys(calculate(row,p.method).errors)[0];
@@ -193,13 +201,13 @@
         selected = i;
         render();
         focusField(row.name.trim() ? key : "name");
-        return notify(row.name.trim() ? "Correct the highlighted value before exporting." : "Enter a material name for row " + (i+1) + ".");
+        return notify(row.name.trim() ? "Correct the highlighted value before exporting." : "Select a material name for row " + (i+1) + ".");
       }
     }
     const list = results(p);
     if (!totals(list)) return notify("Project total exceeds the supported range.");
     try {
-      const url = URL.createObjectURL(EstimateExcel.build(p,list,totals(list)));
+      const url = URL.createObjectURL(EstimateExcel.build(p,list,totals(list),logo));
       const a = document.createElement("a");
       a.href = url;
       a.download = p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx";
@@ -223,27 +231,30 @@
   const costHead = (title, symbol, theme = "") => `<div class="section-title"><span class="tile ${theme}">${icon(symbol,19)}</span><h2>${title}</h2></div>`;
   function summary(total) {
     return `<section class="estimate-summary" aria-label="Project totals">
-      <dl><div><dt>Project material total</dt><dd data-sum="material">${money(total?.material)}</dd></div>
-      <div><dt>Project installation total</dt><dd data-sum="installation">${money(total?.installation)}</dd></div>
-      <div><dt>Project selling price</dt><dd class="grand-price" data-sum="selling">${money(total?.selling)}</dd></div></dl>
+      <dl><div class="summary-material"><dt>Project material total</dt><dd data-sum="material">${money(total?.material)}</dd></div>
+      <div class="summary-installation"><dt>Project installation total</dt><dd data-sum="installation">${money(total?.installation)}</dd></div>
+      <div class="summary-selling"><dt>Project selling price</dt><dd data-sum="selling">${money(total?.selling)}</dd></div></dl>
       <p id="error" role="status"></p></section>`;
   }
-  function costField(row, key, result, section) {
+  function costField(row, key, result, section, custom) {
     const error = result.errors[key];
-    const percent = isRate(key,row);
+    const value = custom ? custom.charge.value : row[key];
+    const label = custom ? custom.charge.name : Costing.fieldName(current(),key);
+    const percent = custom ? custom.charge.unit === "pct" : isRate(key,row);
     const fixed = isUnitPrice(key);
     const fieldType = fixed ? " rate-field" : "";
     const field = `<div class="input-shell">
-      <input id="${key}" data-key="${key}" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" placeholder="0" value="${esc(error ? row[key] : price(row,key))}">
+      <input id="${key}" data-key="${key}" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" placeholder="0" value="${esc(error ? value : price(value ?? ""))}">
       ${fixed ? '<span class="fixed-unit">₹</span>' : ""}</div>`;
-    return `<div class="field price-field${fieldType}">
-      <label for="${key}">${labels[key]}</label>
-      ${field}${fixed ? "" : pricingToggle(key,section,percent)}
-      <output class="calculated-cost" for="${key}" data-amount="${key}" aria-label="${section} ${fixed ? "base cost" : labels[key].toLowerCase() + " amount"}" aria-live="off">${money(result.amounts[key])}</output>
+    const chargeAttrs = custom ? ` data-charge-type="${custom.type}" data-charge-index="${custom.index}"` : "";
+    return `<div class="field price-field${fieldType}"${chargeAttrs}>
+      <label for="${key}">${esc(label)}</label>
+      ${field}${fixed ? "" : pricingToggle(key,section,label,percent)}
+      <output class="calculated-cost" for="${key}" data-amount="${key}" aria-label="${section} ${fixed ? "base cost" : esc(label) + " amount"}" aria-live="off">${money(result.amounts[key])}</output>
       <p class="field-error" id="${key}-error">${esc(error || "")}</p></div>`;
   }
-  function pricingToggle(key, section, percent) {
-    return `<div class="margin-toggle" role="radiogroup" aria-label="${section} ${labels[key].toLowerCase()} unit">
+  function pricingToggle(key, section, label, percent) {
+    return `<div class="margin-toggle" role="radiogroup" aria-label="${section} ${esc(label)} unit">
       <input type="radio" id="${key}-pct" name="${key}-unit" data-price-unit="${key}" value="pct" aria-label="Percentage" ${percent ? "checked" : ""}>
       <label for="${key}-pct">%</label>
       <input type="radio" id="${key}-inr" name="${key}-unit" data-price-unit="${key}" value="inr" ${!percent ? "checked" : ""} aria-label="Rupees">
@@ -252,33 +263,47 @@
       </div>`;
   }
   function measureField(key, label, value, accessibleLabel = label) {
-    return `<div class="field"><label for="${key}">${label}</label><div class="input-shell">
-      <input id="${key}" name="${key}" data-key="${key}" aria-label="${accessibleLabel}" autocomplete="off" maxlength="40" placeholder="e.g. sq ft" value="${esc(value)}">
+    return `<div class="field"><label for="${key}">${esc(label)}</label><div class="input-shell">
+      <input id="${key}" name="${key}" data-key="${key}" aria-label="${esc(accessibleLabel)}" autocomplete="off" maxlength="40" placeholder="e.g. sq ft" value="${esc(value)}">
       </div></div>`;
   }
   function costSection(row, result, type, title, symbol, fields) {
     const group = type === "installation" ? "Installation" : "Material";
     const key = type + "Quantity";
+    const measureKey = type + "Measure";
+    const quantityLabel = Costing.fieldName(current(),key);
+    const measureLabel = Costing.fieldName(current(),measureKey);
+    const measureAccessibleLabel = measureLabel === "Unit" ? group + " measuring unit" : group + " " + measureLabel;
     const error = result.errors[key];
-    return `<section class="cost-section ${type}" aria-label="${title}">${costHead(title,symbol,type)}
+    const customFields = chargesFor(row,type).map((charge,index) =>
+      costField(row,chargeKey(type,index),result,group,{type,index,charge})).join("");
+    return `<section class="cost-section ${type}" aria-label="${title}">
+      <div class="editor-title">${costHead(title,symbol,type)}
+        <div class="actions">
+          ${small("editCostFields","Edit " + type + " fields","edit",`data-charge-type="${type}"`)}
+          ${small("addCharge","Add " + type + " charge","plus",`data-charge-type="${type}"`)}
+        </div></div>
       <div class="fields measurement-fields">
-      <div class="field"><label for="${key}">Quantity</label><div class="input-shell"><input id="${key}" data-key="${key}" aria-label="${group} quantity" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" value="${esc(quantity(row,type))}"></div>
+      <div class="field"><label for="${key}">${esc(quantityLabel)}</label><div class="input-shell"><input id="${key}" data-key="${key}" aria-label="${esc(group + " " + quantityLabel)}" inputmode="decimal" autocomplete="off" aria-invalid="${!!error}" aria-describedby="${key}-error" value="${esc(quantity(row,type))}"></div>
       <p class="field-error" id="${key}-error">${esc(error || "")}</p></div>
-      ${measureField(type + "Measure","Unit",measure(row,type),group + " measuring unit")}</div>
+      ${measureField(measureKey,measureLabel,measure(row,type),measureAccessibleLabel)}</div>
       <div class="pricing-fields"><div class="pricing-heading" aria-hidden="true"><span>Calculated cost</span></div>
-        ${fields.map(key => costField(row,key,result,group)).join("")}</div>
+        ${fields.map(key => costField(row,key,result,group)).join("")}${customFields}</div>
       <div class="section-total"><span>${group} total</span><b data-result="${type}">${money(result[type])}</b></div></section>`;
   }
 
   function picker(id, label, value, placeholder) {
-    const subject = id === "name" ? "materials" : "material details";
-    const maxLength = id === "name" ? 100 : 180;
-    return `<div class="field"><label for="${id}">${label}</label>
-      <div class="picker"><div class="input-shell">
-      <input id="${id}" data-key="${id}" data-picker role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-choices" maxlength="${maxLength}" autocomplete="off" placeholder="${placeholder}" value="${esc(value)}">
-      <button type="button" class="picker-toggle" data-action="picker" data-for="${id}" tabindex="-1" aria-label="Show ${subject}">${icon("down",16)}</button>
-      </div><ul class="choices" id="${id}-choices" role="listbox" aria-label="${label} suggestions" hidden></ul>
-      <p class="choice-message" hidden></p></div></div>`;
+    const searchLabel = id === "name" ? "Search materials" : "Search material details";
+    return `<div class="field picker"><label id="${id}-label" for="${id}">${label}</label>
+      <button type="button" id="${id}" class="input-shell picker-toggle" data-key="${id}" data-action="picker"
+        data-placeholder="${placeholder}" aria-expanded="false" aria-controls="${id}-dropdown" aria-labelledby="${id}-label ${id}-value">
+        <span id="${id}-value" class="picker-value${value ? "" : " placeholder"}">${esc(value || placeholder)}</span>${icon("down",16)}
+      </button>
+      <div class="picker-dropdown" id="${id}-dropdown" hidden>
+        <input type="search" class="picker-search" aria-label="${searchLabel}" placeholder="${searchLabel}" autocomplete="off">
+        <ul class="choices" aria-label="${label} options"></ul>
+        <p class="choice-message" role="status"></p>
+      </div></div>`;
   }
   function projectHeader(project) {
     const field = (key,label,placeholder = "",type = "text") =>
@@ -333,8 +358,9 @@
       <div class="item-editor">
       ${row ? `<article class="panel costing-sheet"><section class="editor-card details">
         <div class="editor-title">${costHead("Item details","box")}<div class="actions">${button("addVariant","Add material detail","plus","outline")}${small("rowMenu","Item actions","more")}</div></div>
-        <div class="detail-fields">${picker("name","Material name",row.name,"Search materials or enter a name")}
-        ${picker("specification","Material detail",row.specification || "","e.g. 24 gauge")}</div>
+        <div class="detail-fields">${picker("name","Material name",row.name,"Select material")}
+        ${picker("specification","Material detail",row.specification || "","Select detail")}
+        <label class="field" for="make">Make<input id="make" data-key="make" maxlength="100" autocomplete="off" placeholder="e.g. Blue Star" value="${esc(row.make || "")}"></label></div>
         ${variantList(project.rows,list,group)}
         </section>
         <div class="cost-columns">
@@ -345,9 +371,9 @@
         ${group.length > 1 ? `<div class="group-total"><strong>Item subtotal</strong><b id="group-total">${money(groupTotal(list,group))}</b></div>` : ""}</div>
         </article>
         <section class="panel editor-card field remarks-field" aria-labelledby="remarks-label">
-          <label id="remarks-label" for="item-remarks">Remarks</label>
-          <textarea id="item-remarks" rows="2" placeholder="e.g. Confirm delivery date">\n${esc(row.remarks ?? "")}</textarea>
-        </section>` : `<section class="panel empty"><span class="tile">${icon("box",24)}</span><h2>Add your first item</h2><p>Select a material or enter a name to start costing.</p>${button("add","Add item","plus","primary")}</section>`}
+          <label id="remarks-label" for="item-remarks">Item remarks</label>
+          <textarea id="item-remarks" rows="2" placeholder="e.g. Confirm delivery date">\n${esc(Costing.remarksFor(row))}</textarea>
+        </section>` : `<section class="panel empty"><span class="tile">${icon("box",24)}</span><h2>Add your first item</h2><p>Select a material from your library to start costing.</p>${button("add","Add item","plus","primary")}</section>`}
       ${summary(total)}</div></div>`;
   }
 
@@ -391,7 +417,9 @@
       pending: `<h1>Approval pending</h1><p>Your account needs approval from a Super Admin before you can open the workspace.</p>
         ${button("retry-login","Check approval","","outline")}`
     };
-    main.innerHTML = `<section class="panel staff-card">${content[staffPage]}</section>`;
+    main.innerHTML = `<section class="panel staff-card">
+      ${logoUrl ? `<img class="staff-logo" src="${esc(logoUrl)}" width="150" height="107" alt="YK Associates">` : ""}
+      ${content[staffPage]}</section>`;
   }
 
   function closeStaffWorkspace() {
@@ -644,10 +672,10 @@
         variant.querySelector("b").textContent = money(list[selected].selling);
         $("#group-total").textContent = money(groupTotal(list,group));
       }
-      [...keys,...quantityKeys].forEach(key => {
-        const error = list[selected].errors[key] || "";
-        $(`#${key}`).setAttribute("aria-invalid", String(!!error));
-        $(`#${key}-error`).textContent = error;
+      main.querySelectorAll("input[data-key][aria-invalid]").forEach(input => {
+        const error = list[selected].errors[input.dataset.key] || "";
+        input.setAttribute("aria-invalid", String(!!error));
+        $(`#${input.id}-error`).textContent = error;
       });
     }
     const invalid = list.findIndex(result => result.selling == null);
@@ -662,7 +690,7 @@
         if (remaining.length && rows[index]?.groupId !== removed.groupId) index -= 1;
         if (remaining.length === 1) delete remaining[0].groupId;
       }
-    } else rows.splice(index,0,operation === "copy" ? {...rows[index-1]} : Costing.blank());
+    } else rows.splice(index,0,operation === "copy" ? structuredClone(rows[index-1]) : Costing.blank());
     selected = Math.max(0, Math.min(index,rows.length-1));
     save(); render();
     if (rows.length) focusField("name");
@@ -679,7 +707,7 @@
     }
     selected = group[group.length - 1] + 1;
     rows.splice(selected,0,{
-      ...Costing.blank(), groupId:id, name:row.name, remarks:row.remarks,
+      ...Costing.blank(), groupId:id, name:row.name, make:row.make,
       materialMeasure:row.materialMeasure, installationMeasure:row.installationMeasure
     });
     save(); render(); focusField("specification");
@@ -687,6 +715,68 @@
   function setItemField(key, value) {
     const rows = current().rows;
     activeGroup(rows).forEach(index => { rows[index][key] = value; });
+  }
+  function customCharge(input, row) {
+    const field = input.closest("[data-charge-index]");
+    if (field) return chargesFor(row,field.dataset.chargeType)[Number(field.dataset.chargeIndex)];
+  }
+  function chargeDialog(type) {
+    const row = current().rows[selected];
+    const charges = chargesFor(row,type);
+    dialog(`Add ${type} charge`,
+      `<label class="field">Charge name<input name="charge-name" maxlength="60" required autofocus
+        pattern=".*\\S.*" placeholder="Enter a charge name"></label>`,
+      "Add charge", data => {
+        const name = String(data.get("charge-name")).trim();
+        if (!name) return;
+        const addedIndex = charges.length;
+        charges.push({name,unit:"inr",value:""});
+        row[type + "Charges"] = charges;
+        modal.close();
+        save();
+        render();
+        focusField(chargeKey(type,addedIndex));
+      });
+  }
+  function editCostFields(type) {
+    const project = current(), row = project.rows[selected];
+    const standardKeys = [type + "Quantity", type + "Measure", ...(type === "material" ? materialKeys : installationKeys)];
+    const standardFields = standardKeys.map(key =>
+      `<label class="field">${Costing.fieldNames[key]}<input name="${key}" maxlength="60"
+        placeholder="${Costing.fieldNames[key]}" value="${esc(Costing.fieldName(project,key))}"></label>`).join("");
+    const charges = chargesFor(row,type);
+    const customFields = charges.map((charge,index) =>
+      `<div class="custom-name-row">
+        <label class="field">Charge ${index + 1}<input name="charge-${index}" maxlength="60" required
+          pattern=".*\\S.*" value="${esc(charge.name)}"></label>
+        <label class="remove-cost-field"><input type="checkbox" name="remove-${index}" data-remove-charge="${index}"
+          aria-label="Remove ${esc(charge.name)}"> Remove</label>
+      </div>`).join("");
+    dialog(`Edit ${type} fields`,
+      `<p>Built-in names apply to the whole estimate and its Excel export. Clear a name to restore the default.</p>
+        <div class="cost-name-grid">${standardFields}</div>
+        ${customFields ? `<div class="custom-cost-names"><h3>Custom charges for this detail</h3>${customFields}</div>` : ""}`,
+      "Save changes", data => {
+        const names = {...project.costFieldNames};
+        for (const key of standardKeys) {
+          const name = String(data.get(key)).trim();
+          if (!name || name === Costing.fieldNames[key]) delete names[key];
+          else names[key] = name;
+        }
+        if (Object.keys(names).length) project.costFieldNames = names;
+        else delete project.costFieldNames;
+        if (charges.length) row[type + "Charges"] = charges.flatMap((charge,index) =>
+          data.has(`remove-${index}`) ? [] : [{...charge,name:String(data.get(`charge-${index}`)).trim()}]);
+        modal.close();
+        save();
+        render();
+        $(`[data-action="editCostFields"][data-charge-type="${type}"]`).focus();
+      });
+    modal.querySelectorAll("[data-remove-charge]").forEach(control => {
+      control.addEventListener("change", () => {
+        modal.querySelector(`[name="charge-${control.dataset.removeCharge}"]`).disabled = control.checked;
+      });
+    });
   }
   function specificationField(value = "") {
     const field = document.createElement("div");
@@ -729,63 +819,70 @@
     (material?.specifications.length ? material.specifications : [""]).forEach(value => fields.append(specificationField(value)));
   }
 
-  function closeChoices(input) {
-    input.setAttribute("aria-expanded","false");
-    input.removeAttribute("aria-activedescendant");
-    const picker = input.closest(".picker");
-    picker.querySelector(".choices").hidden = true;
-    picker.querySelector(".choice-message").hidden = true;
+  function closeChoices(trigger) {
+    trigger.setAttribute("aria-expanded","false");
+    trigger.closest(".picker").querySelector(".picker-dropdown").hidden = true;
   }
-  function showChoices(input, showAll = false) {
+  function showChoices(trigger) {
     const row = current().rows[selected];
-    const choices = input.id === "name" ? state.materials.map(item => item.name).sort((a,b) => a.localeCompare(b)) :
+    const isMaterial = trigger.id === "name";
+    const choices = isMaterial ? state.materials.map(item => item.name).sort((a,b) => a.localeCompare(b)) :
       catalogMatch(row.name)?.specifications || [];
-    const query = showAll ? "" : normalize(input.value);
+    const picker = trigger.closest(".picker");
+    const search = picker.querySelector(".picker-search");
+    const query = normalize(search.value);
     const values = choices.filter(value => normalize(value).includes(query));
-    const picker = input.closest(".picker");
     const list = picker.querySelector(".choices"), message = picker.querySelector(".choice-message");
-    input.removeAttribute("aria-activedescendant");
-    input.setAttribute("aria-expanded",String(!!values.length));
-    list.innerHTML = values.map((value,index) => `<li id="${input.id}-choice-${index}" role="option" aria-selected="false" data-choice>${esc(value)}</li>`).join("");
+    const selectedValue = normalize(row[trigger.id] || "");
+    list.innerHTML = values.map(value => `<li><button type="button" data-choice${normalize(value) === selectedValue ? ' aria-current="true"' : ""}>${esc(value)}</button></li>`).join("");
+    search.hidden = !choices.length;
     list.hidden = !values.length;
     message.hidden = !!values.length;
-    message.textContent = query ? "No matches. You can keep the value you typed." : input.id === "name" ?
-      "Add materials in the Materials tab or enter a name here." : "Enter a material detail for this item.";
+    message.textContent = values.length ? "" : query ? "No matches." : isMaterial ?
+      "Add a material in the Materials tab." : row.name ? "Add details for this material in the Materials tab." : "Select a material name first.";
   }
-  function choose(input, option) {
-    const row = current().rows[selected], nameChanged = input.id === "name" && normalize(row.name) !== normalize(option.textContent);
-    if (input.id === "name") setItemField("name",option.textContent);
-    else row.specification = option.textContent;
-    input.value = option.textContent;
-    if (nameChanged) {
-      row.specification = "";
-      $("#specification").value = "";
+  function openChoices(trigger) {
+    const picker = trigger.closest(".picker");
+    picker.querySelector(".picker-search").value = "";
+    showChoices(trigger);
+    trigger.setAttribute("aria-expanded","true");
+    picker.querySelector(".picker-dropdown").hidden = false;
+  }
+  function updatePickerValue(trigger, value) {
+    const label = trigger.querySelector(".picker-value");
+    label.textContent = value || trigger.dataset.placeholder;
+    label.classList.toggle("placeholder", !value);
+  }
+  function choose(trigger, value) {
+    const row = current().rows[selected];
+    if (trigger.id === "name") {
+      if (normalize(row.name) !== normalize(value)) {
+        row.specification = "";
+        updatePickerValue($("#specification"), "");
+      }
+      setItemField("name",value);
+    } else {
+      row.specification = value;
     }
+    updatePickerValue(trigger,value);
     save(); updateEstimate();
-    input.focus({preventScroll:true}); closeChoices(input);
+    trigger.focus({preventScroll:true});
+    closeChoices(trigger);
   }
-  function pickerKey(e, input) {
-    const list = input.closest(".picker").querySelector(".choices");
-    if (e.key === "Escape") {
-      closeChoices(input);
-      return;
-    }
-    if (e.key === "Enter" && input.hasAttribute("aria-activedescendant")) {
+  function pickerKey(e, picker) {
+    const trigger = picker.querySelector(".picker-toggle");
+    if (e.key === "Escape" && trigger.getAttribute("aria-expanded") === "true") {
       e.preventDefault();
-      choose(input,document.getElementById(input.getAttribute("aria-activedescendant")));
+      trigger.focus();
+      closeChoices(trigger);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (list.hidden) showChoices(input,true);
-      const options = Array.from(list.children);
-      if (!options.length) return;
-      const active = options.findIndex(option => option.getAttribute("aria-selected") === "true");
-      const next = e.key === "ArrowDown" ? Math.min(active+1,options.length-1) : active < 0 ? options.length-1 : Math.max(active-1,0);
-      options[active]?.setAttribute("aria-selected","false");
-      options[next].setAttribute("aria-selected","true");
-      input.setAttribute("aria-activedescendant",options[next].id);
-      options[next].scrollIntoView({block:"nearest"});
-    } else if (e.key === "Enter") {
-      closeChoices(input);
+      if (trigger.getAttribute("aria-expanded") === "false") openChoices(trigger);
+      const options = Array.from(picker.querySelectorAll("[data-choice]"));
+      const active = options.indexOf(e.target);
+      const next = e.key === "ArrowDown" ? Math.min(active + 1, options.length - 1) :
+        active < 0 ? options.length - 1 : Math.max(active - 1, 0);
+      options[next]?.focus();
     }
   }
 
@@ -793,7 +890,7 @@
     if (!(event.target instanceof Element)) return;
     const choice = event.target.closest("[data-choice]");
     if (choice) {
-      choose(choice.closest(".picker").querySelector("input"),choice);
+      choose(choice.closest(".picker").querySelector(".picker-toggle"),choice.textContent);
       return;
     }
     const target = event.target.closest("[data-action]");
@@ -820,7 +917,7 @@
       case "account-settings": if (hosted) accountSettings(); break;
       case "help":
         dialog("Working with estimates",`<p>Create a project on Home. Use Materials to save names and details for reuse.</p>
-          <p>Add an item to the estimate and search for its material. Choose a saved material detail or enter one for this project.</p>
+          <p>Add an item to the estimate and choose its material and detail from the dropdowns.</p>
           <p>Type a measuring unit and enter its quantity and rate. Add a material detail to cost another size or gauge under the same item.</p>
           <p>${hosted ? "Projects are saved to the shared workspace." : "Projects are saved in this browser."} Excel exports are separate copies.</p>`);
         break;
@@ -845,7 +942,7 @@
       case "add": changeRows(p.rows.length,"add"); break;
       case "addVariant":
         if (p.rows[selected].name.trim()) addVariant();
-        else { notify("Enter the material name first."); focusField("name"); }
+        else { notify("Select the material name first."); focusField("name"); }
         break;
       case "selectVariant":
         selected = item;
@@ -857,6 +954,8 @@
         render();
         $(`[data-action=selectItem][data-id="${selected}"]`).focus();
         break;
+      case "addCharge": chargeDialog(target.dataset.chargeType); break;
+      case "editCostFields": editCostFields(target.dataset.chargeType); break;
       case "rowMenu":
         {
           const variant = activeGroup(p.rows).length > 1;
@@ -899,17 +998,14 @@
         catalogQuery = ""; $("#catalog-search").value = ""; $("#catalog-list").innerHTML = catalogList(); $("#catalog-search").focus();
         break;
       case "picker": {
-        const input = document.getElementById(target.dataset.for);
-        const picker = input.closest(".picker");
-        const wasOpen = Boolean(picker.querySelector(".choices:not([hidden]),.choice-message:not([hidden])"));
-        input.focus();
-        if (wasOpen) closeChoices(input);
-        else showChoices(input,true);
+        target.focus({preventScroll:true});
+        if (target.getAttribute("aria-expanded") === "true") closeChoices(target);
+        else openChoices(target);
         break;
       }
       case "settings":
         dialog("Calculations",`<p><b>Unit rates</b><br>Enter the purchase and installation rates in ₹ per unit. Each section’s base cost is its quantity multiplied by its rate.</p>
-          <p><b>Charges</b><br>Percentage charges use the base cost in their own section. Rupee charges add once per line. Margins apply after charges.</p>
+          <p><b>Charges</b><br>Percentage charges use the base cost in their own section. Rupee charges add once per line. Custom charges are added after margin.</p>
           <fieldset><legend>Percentage margins for this project</legend>
           <label><input type="radio" name="method" value="markup" ${p.method === "markup" ? "checked" : ""}>Markup on cost<span>₹1,000 plus 20% gives ₹1,200</span></label>
           <label><input type="radio" name="method" value="margin" ${p.method === "margin" ? "checked" : ""}>Gross margin<span>₹1,000 divided by (1 − 20%) gives ₹1,250</span></label></fieldset>
@@ -959,11 +1055,17 @@
   main.addEventListener("input", e => {
     const input = e.target;
     if (input instanceof HTMLTextAreaElement && input.id === "item-remarks") {
-      setItemField("remarks",input.value);
+      const row = current().rows[selected];
+      row.remarks = input.value;
+      delete row.detailRemarks;
       save();
       return;
     }
     if (!(input instanceof HTMLInputElement)) return;
+    if (input.classList.contains("picker-search")) {
+      showChoices(input.closest(".picker").querySelector(".picker-toggle"));
+      return;
+    }
     if (input.id === "catalog-search") {
       catalogQuery = input.value;
       $("#catalog-list").innerHTML = catalogList();
@@ -977,9 +1079,10 @@
     }
     const key = input.dataset.key;
     if (!key) return;
-    if (key === "name") setItemField("name",input.value);
-    else current().rows[selected][key] = input.value;
-    if (input.hasAttribute("data-picker")) showChoices(input);
+    const row = current().rows[selected], charge = customCharge(input,row);
+    if (key === "make") setItemField(key,input.value);
+    else if (charge) charge.value = input.value;
+    else row[key] = input.value;
     save(); updateEstimate();
   });
   modal.addEventListener("input",e => {
@@ -1003,29 +1106,39 @@
     if (!(control instanceof HTMLInputElement) || !control.checked) return;
     const key = control.dataset.priceUnit;
     if (!key) return;
-    const row = current().rows[selected];
-    const previous = isRate(key,row) ? "pct" : "inr";
-    row[key+previous] = row[key] ?? "";
-    row[key+"Unit"] = control.value;
-    row[key] = row[key+control.value] || "";
-    $(`#${key}`).value = calculate(row,current().method).errors[key] ? row[key] : price(row,key);
+    const row = current().rows[selected], charge = customCharge(control,row);
+    let value;
+    if (charge) {
+      charge[charge.unit] = charge.value;
+      charge.unit = control.value;
+      value = charge.value = charge[charge.unit] ?? "";
+    } else {
+      const previous = isRate(key,row) ? "pct" : "inr";
+      row[key+previous] = row[key] ?? "";
+      row[key+"Unit"] = control.value;
+      value = row[key] = row[key+control.value] ?? "";
+    }
+    $(`#${key}`).value = calculate(row,current().method).errors[key] ? value : price(value);
     save(); updateEstimate();
   });
-  main.addEventListener("pointerdown",e => {
-    if (e.target instanceof Element && e.target.closest("[data-choice],.picker-toggle")) e.preventDefault();
+  document.addEventListener("pointerdown",e => {
+    const trigger = $(".picker-toggle[aria-expanded=true]");
+    if (trigger && !trigger.closest(".picker").contains(e.target)) closeChoices(trigger);
   });
   for (const type of ["focusin","focusout"]) {
     main.addEventListener(type,e => {
       const input = e.target;
-      if (!(input instanceof HTMLInputElement) || !input.dataset.key) return;
-      if (input.hasAttribute("data-picker")) {
-        if (type === "focusout") closeChoices(input);
-        return;
+      const picker = input.closest(".picker");
+      if (type === "focusout" && picker && e.relatedTarget && !picker.contains(e.relatedTarget)) {
+        closeChoices(picker.querySelector(".picker-toggle"));
       }
+      if (!(input instanceof HTMLInputElement) || !input.dataset.key) return;
       const key = input.dataset.key, row = current().rows[selected];
-      if (!keys.includes(key)) return;
-      if (type === "focusin") { input.value = row[key] ?? ""; input.select(); }
-      else if (input.getAttribute("aria-invalid") !== "true") input.value = price(row,key);
+      const charge = customCharge(input,row);
+      if (!charge && !keys.includes(key)) return;
+      const value = (charge ? charge.value : row[key]) ?? "";
+      if (type === "focusin") { input.value = value; input.select(); }
+      else if (input.getAttribute("aria-invalid") !== "true") input.value = price(value);
     });
   }
   document.addEventListener("keydown",e => {
@@ -1040,7 +1153,10 @@
         const options = Array.from(popup.querySelectorAll("button"));
         options[(options.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length].focus();
       }
-    } else if (e.target instanceof HTMLInputElement && e.target.hasAttribute("data-picker")) pickerKey(e,e.target);
+    } else if (e.target instanceof Element) {
+      const picker = e.target.closest(".picker");
+      if (picker) pickerKey(e,picker);
+    }
   });
   document.addEventListener("focusin",e => { if (!popup.hidden && !popup.contains(e.target)) closeMenu(); });
   window.addEventListener("resize",closeMenu);

@@ -8,6 +8,7 @@ const html = read("index.html")
   .replace("Sign in | YK Associates", "Cost Estimate | YK Associates")
   .replace(">Staff workspace<", ">Local workspace<")
   .replaceAll('="mark.svg"', '="'+svg("mark.svg")+'"')
+  .replace('="logo.png"', '="data:image/png;base64,'+fs.readFileSync(path.join(__dirname,"logo.png")).toString("base64")+'"')
   .replace('<link rel="stylesheet" href="styles.css">', () => '<style>'+read("styles.css").replace('"air.svg"','"'+svg("air.svg")+'"')+'</style>')
   .replace(/\s*<script defer src="[^"]+"><\/script>/g, "")
   .replace("</body>", () => ["costing","icons","excel","app"].map(f=>"<script>\n"+read(f+".js")+"\n</script>").join("\n")+"\n</body>");

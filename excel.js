@@ -10,7 +10,9 @@ globalThis.EstimateExcel = (() => {
   const str = (cell, value, style) => `<c r="${cell}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escape(value)}</t></is></c>`;
   const num = (cell, value, style, formula="") => `<c r="${cell}" s="${style}">${formula ? "<f>"+escape(formula)+"</f>" : ""}<v>${value}</v></c>`;
   const row = (id, data, height=24) => `<row r="${id}" ht="${height}" customHeight="1">${data}</row>`;
-  const wrappedHeight = (value, charactersPerLine) => Math.ceil((value || "").length / charactersPerLine) * 16;
+  const wrappedHeight = (value, charactersPerLine) =>
+    Math.min(400,(value || "").split(/\r?\n/).reduce((lines, line) =>
+      lines + Math.max(1, Math.ceil(line.length / charactersPerLine)),0) * 16);
   const currency = 164;
 
   const cellStyle = {
@@ -39,16 +41,13 @@ globalThis.EstimateExcel = (() => {
       <cellXfs count="${fmts.length}">${fmts.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   }
 
-  const sections = [
-    {
-      type: "material", rateKey: "cost", quantity: "G", measure: "H", rate: "I", base: "J",
-      charges: [["transport","K","L"], ["labour","M","N"]], margin: ["materialRate","O","P"]
-    },
-    {
-      type: "installation", rateKey: "install", quantity: "Q", measure: "R", rate: "S", base: "T",
-      charges: [["accessories","U","V"], ["crew","W","X"], ["miscellaneous","Y","Z"]], margin: ["installRate","AA","AB"]
+  function columnName(index) {
+    let name = "";
+    for (; index > 0; index = Math.floor((index - 1) / 26)) {
+      name = String.fromCharCode(65 + (index - 1) % 26) + name;
     }
-  ];
+    return name;
+  }
 
   function sectionBreakdown(item, n, section, method) {
     const {type, rateKey, quantity, measure, rate, base, charges, margin} = section;
@@ -69,23 +68,65 @@ globalThis.EstimateExcel = (() => {
     const subtotal = `SUM(${[baseCell,...chargeFormulas].join(",")})`;
     const [,marginColumn,marginUnit] = margin;
     const percentMargin = method === "margin" ? `${subtotal}/(1-${marginColumn}${n}/100)` : `${subtotal}*(1+${marginColumn}${n}/100)`;
-    const formula = `ROUND(IF(${marginUnit}${n}="₹",${subtotal}+${marginColumn}${n},${percentMargin}),2)`;
+    const formula = `IF(${marginUnit}${n}="₹",${subtotal}+${marginColumn}${n},${percentMargin})`;
     return {cells: cells.join(""), formula};
   }
 
-  function sheet(project, results, total) {
+  function customBreakdown(item, n, section, columns, amounts) {
+    const cells = [], costCells = [];
+    pricing.chargesFor(item,section.type).forEach((charge,index) => {
+      const [name, value, unit, amount] = columns[index].map(column => column + n);
+      const percent = charge.unit === "pct";
+      cells.push(str(name,charge.name,cellStyle.text),
+        num(value,Number(pricing.numberText(charge.value ?? "")),percent ? cellStyle.number : cellStyle.cost),
+        str(unit,percent ? "%" : "₹",cellStyle.text),
+        num(amount,amounts[pricing.chargeKey(section.type,index)]/100,cellStyle.cost,
+          `IF(${unit}="%",${section.base}${n}*${value}/100,${value})`));
+      costCells.push(amount);
+    });
+    const formula = costCells.length ? "+" + costCells.join("+") : "";
+    return {cells: cells.join(""), formula};
+  }
+
+  function sheet(project, results, total, withLogo) {
     const columns = [
-      ["A","Material name",34], ["B","Material detail",36], ["C","Material costing",21],
-      ["D","Installation costing",22], ["E","Combined costing",21], ["F","Item subtotal",19],
-      ["G","Material quantity",18], ["H","Material unit",16], ["I","Purchase rate",16], ["J","Material base cost",19],
-      ["K","Transport",14], ["L","Transport unit",16], ["M","Labour",14], ["N","Labour unit",15],
-      ["O","Margin",14], ["P","Margin unit",15],
-      ["Q","Installation quantity",22], ["R","Installation unit",18], ["S","Installation rate",18], ["T","Installation base cost",22],
-      ["U","Accessories",15], ["V","Accessories unit",18], ["W","Labour",14], ["X","Labour unit",15],
-      ["Y","Miscellaneous",18], ["Z","Miscellaneous unit",20], ["AA","Margin",14], ["AB","Margin unit",15]
+      ["A","Material name",29], ["B","Material detail",30], ["C","Make",20],
+      ["D","Item remarks",36], ["E","Item subtotal",19]
     ];
+    function addColumn(heading, width) {
+      const column = columnName(columns.length + 1);
+      columns.push([column,heading,width]);
+      return column;
+    }
+    function addSection(type, group, keys) {
+      const [rateKey,...chargeKeys] = keys;
+      const quantityName = pricing.fieldName(project,type + "Quantity");
+      const measureName = pricing.fieldName(project,type + "Measure");
+      const quantity = addColumn(group + " " + (quantityName === "Quantity" ? "quantity" : quantityName),22);
+      const measure = addColumn(group + " " + (measureName === "Unit" ? "unit" : measureName),18);
+      const rate = addColumn(pricing.fieldName(project,rateKey),18);
+      const base = addColumn(group + " base cost",22);
+      const chargeColumns = chargeKeys.map(key => {
+        const name = pricing.fieldName(project,key);
+        return [key,addColumn(name,16),addColumn(name + " unit",19)];
+      });
+      const margin = chargeColumns.pop();
+      const count = project.rows.reduce((max,item) => Math.max(max,pricing.chargesFor(item,type).length),0);
+      const custom = Array.from({length:count}, (_,index) => {
+        const label = `Charge ${index + 1}`;
+        return [addColumn(label + " name",25),addColumn(label + " value",16),
+          addColumn(label + " unit",15),addColumn(label + " amount",19)];
+      });
+      const totalColumn = addColumn(group + " total",21);
+      return {type,group,rateKey,quantity,measure,rate,base,charges:chargeColumns,margin,custom,totalColumn};
+    }
+    const material = addSection("material","Material",pricing.materialKeys);
+    const installation = addSection("installation","Installation",pricing.installationKeys);
+    const sections = [material,installation];
+    const combinedColumn = addColumn("Material + Installation",25);
     const cols = columns.map(([, ,width],i) => `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join("");
     const headerRow = 7;
+    const headerHeight = Math.max(28,...columns.map(([,name,width]) => wrappedHeight(name,Math.max(1,width-2))));
     const firstItem = headerRow + 1;
     const totalRow = firstItem + project.rows.length;
     const groups = new Map();
@@ -97,7 +138,7 @@ globalThis.EstimateExcel = (() => {
     const method = project.method === "margin" ? "gross margin" : "markup on cost";
     const rows = [
       row(1,str("A1","YK Associates / Cost Estimate" + (project.sample ? " (Sample)" : ""),cellStyle.title)+
-        str("G1",`Enter 15 for 15%. Percentage charges use the section base cost and fixed charges apply once per line. Percentage margins use ${method}.`,cellStyle.text),30),
+        str("I1",`Enter 15 for 15%. Percentage charges use the section base cost and fixed charges apply once per line. Percentage margins use ${method}.${sections.some(section => section.custom.length) ? " Custom charges are added after margin." : ""}`,cellStyle.text),30),
       row(2,str("A2","Project name : " + project.name,cellStyle.project)),
       row(3,str("A3","Client",cellStyle.project)+str("B3",project.client || "",cellStyle.text)+
         str("C3","Architect",cellStyle.project)+str("D3",project.architect || "",cellStyle.text),
@@ -107,42 +148,51 @@ globalThis.EstimateExcel = (() => {
         Math.max(24,wrappedHeight(project.reference,26))),
       row(5,str("A5","Revision",cellStyle.project)+str("B5",project.revision || "",cellStyle.text),
         Math.max(24,wrappedHeight(project.revision,26))),
-      row(6,str("G6","Material breakdown",cellStyle.project)+str("Q6","Installation breakdown",cellStyle.project)),
-      row(headerRow,columns.map(([column,name]) => str(column+headerRow,name,cellStyle.header)).join(""),28)
+      row(6,sections.map(section => str(section.quantity+"6",section.group + " costing",cellStyle.project)).join("")),
+      row(headerRow,columns.map(([column,name]) => str(column+headerRow,name,cellStyle.header)).join(""),headerHeight)
     ];
 
     project.rows.forEach((item,i) => {
       const n = firstItem + i;
       const result = results[i];
       const spec = item.specification || "";
-      const [material, installation] = sections.map(section => sectionBreakdown(item,n,section,project.method));
+      const breakdown = sections.map(section => {
+        const standard = sectionBreakdown(item,n,section,project.method);
+        const custom = customBreakdown(item,n,section,section.custom,result.amounts);
+        return standard.cells+custom.cells+num(section.totalColumn+n,result[section.type]/100,cellStyle.cost,
+          `ROUND(${standard.formula}${custom.formula},2)`);
+      }).join("");
       const group = groups.get(item.groupId);
       const subtotal = group?.length > 1 && group[0] === i ?
-        num("F"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
-          `ROUND(${group.map(index => "E"+(index+firstItem)).join("+")},2)`) : "";
-      rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,spec,cellStyle.text)+
-        num("C"+n,result.material/100,cellStyle.cost,material.formula)+
-        num("D"+n,result.installation/100,cellStyle.cost,installation.formula)+
-        num("E"+n,result.selling/100,cellStyle.combined,`ROUND(SUM(C${n}:D${n}),2)`)+subtotal+material.cells+installation.cells,
-        Math.max(24,wrappedHeight(item.name,24),wrappedHeight(spec,26))));
+        num("E"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
+          `ROUND(${group.map(index => combinedColumn+(index+firstItem)).join("+")},2)`) : "";
+      const itemRemarks = pricing.remarksFor(item);
+      rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,spec,cellStyle.text)+str("C"+n,item.make || "",cellStyle.text)+
+        str("D"+n,itemRemarks,cellStyle.text)+subtotal+breakdown+
+        num(combinedColumn+n,result.selling/100,cellStyle.combined,`ROUND(${material.totalColumn}${n}+${installation.totalColumn}${n},2)`),
+        Math.max(24,wrappedHeight(item.name,24),wrappedHeight(spec,26),wrappedHeight(itemRemarks,34),
+          ...sections.flatMap(section => pricing.chargesFor(item,section.type).map(charge => wrappedHeight(charge.name,23))))));
     });
 
     const sum = (column,amount) =>
       num(column+totalRow,amount/100,cellStyle.totalCost,`ROUND(SUM(${column}${firstItem}:${column}${totalRow-1}),2)`);
     rows.push(row(totalRow,str("A"+totalRow,"Grand total",cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
-      sum("C",total.material)+sum("D",total.installation)+sum("E",total.selling),30));
+      sum(material.totalColumn,total.material)+sum(installation.totalColumn,total.installation)+sum(combinedColumn,total.selling),30));
 
     const lastItem = totalRow - 1;
-    const unitRanges = sections.flatMap(({charges,margin}) => [...charges,margin])
-      .map(([, ,unit]) => `${unit}${firstItem}:${unit}${lastItem}`).join(" ");
-    return `<worksheet xmlns="${ns}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane xSplit="2" ySplit="${headerRow}" topLeftCell="C${firstItem}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+    const unitColumns = sections.flatMap(({charges,margin,custom}) =>
+      [...charges,margin,...custom].map(([, ,unit]) => unit));
+    const unitRanges = unitColumns.map(unit => `${unit}${firstItem}:${unit}${lastItem}`).join(" ");
+    return `<worksheet xmlns="${ns}" xmlns:r="${rel}"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane xSplit="2" ySplit="${headerRow}" topLeftCell="C${firstItem}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
       <cols>${cols}</cols><sheetData>${rows.join("")}</sheetData>
       <mergeCells count="7"><mergeCell ref="A1:E1"/><mergeCell ref="A2:E2"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/>
-        <mergeCell ref="G1:AB1"/><mergeCell ref="G6:P6"/><mergeCell ref="Q6:AB6"/></mergeCells>
-      <dataValidations count="1"><dataValidation type="list" showErrorMessage="1" sqref="${unitRanges}"><formula1>"%,₹"</formula1></dataValidation></dataValidations></worksheet>`;
+        <mergeCell ref="I1:${combinedColumn}1"/>
+        ${sections.map(section => `<mergeCell ref="${section.quantity}6:${section.totalColumn}6"/>`).join("")}</mergeCells>
+      <dataValidations count="1"><dataValidation type="list" showErrorMessage="1" sqref="${unitRanges}"><formula1>"%,₹"</formula1></dataValidation></dataValidations>
+      ${withLogo ? '<drawing r:id="rId1"/>' : ""}</worksheet>`;
   }
 
-  // Store the small XML parts uncompressed. ZIP offsets and checksums use UTF-8 bytes.
+  // Store package parts uncompressed. ZIP offsets and checksums use bytes.
   function zip(parts) {
     const encoder = new TextEncoder();
     const local = [], directory = [];
@@ -150,7 +200,8 @@ globalThis.EstimateExcel = (() => {
     const word = n => [n&255,(n>>>8)&255];
     const long = n => [...word(n),...word(n>>>16)];
     for (const [path,body] of Object.entries(parts)) {
-      const name = encoder.encode(path), data = encoder.encode(xml+body);
+      const name = encoder.encode(path);
+      const data = typeof body === "string" ? encoder.encode(xml+body) : new Uint8Array(body);
       let crc = -1;
       for (const byte of data) {
         crc ^= byte;
@@ -169,16 +220,35 @@ globalThis.EstimateExcel = (() => {
     return new Blob([...local,...directory,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }
 
-  function build(project,results,total) {
+  function logoParts(logo, pkg) {
+    const drawing = "http://schemas.openxmlformats.org/drawingml/2006";
+    const logoWidth = 138 * 9525, logoHeight = 98 * 9525;
+    return {
+      "xl/worksheets/_rels/sheet1.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`,
+      "xl/drawings/drawing1.xml":`<xdr:wsDr xmlns:xdr="${drawing}/spreadsheetDrawing" xmlns:a="${drawing}/main" xmlns:r="${rel}">
+        <xdr:oneCellAnchor><xdr:from><xdr:col>5</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+          <xdr:ext cx="${logoWidth}" cy="${logoHeight}"/>
+          <xdr:pic><xdr:nvPicPr><xdr:cNvPr id="1" name="YK Associates logo" descr="YK Associates"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>
+            <xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>
+            <xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${logoWidth}" cy="${logoHeight}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic>
+          <xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`,
+      "xl/drawings/_rels/drawing1.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/image" Target="../media/yk-logo.png"/></Relationships>`,
+      "xl/media/yk-logo.png":logo
+    };
+  }
+
+  function build(project,results,total,logo) {
     const pkg = "http://schemas.openxmlformats.org/package/2006";
     const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+    const withLogo = Boolean(logo?.byteLength);
     return zip({
-      "[Content_Types].xml":`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/></Types>`,
+      "[Content_Types].xml":`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${withLogo ? '<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ""}<Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/></Types>`,
       "_rels/.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
       "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Cost Estimate" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
       "xl/_rels/workbook.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
       "xl/styles.xml":styles(),
-      "xl/worksheets/sheet1.xml":sheet(project,results,total)
+      "xl/worksheets/sheet1.xml":sheet(project,results,total,withLogo),
+      ...(withLogo ? logoParts(logo,pkg) : {})
     });
   }
   return {build};

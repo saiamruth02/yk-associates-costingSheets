@@ -65,7 +65,7 @@ nav a:hover { background: #f5f8ff; color: var(--blue); }
 nav a[aria-current] { color: var(--blue); background: linear-gradient(#fff,#f8faff); box-shadow: 0 1px 4px #19336b21, inset 0 0 0 1px #ffffff; }
 .account { gap: 12px; margin-left: auto; }
 .storage-label { color: #5d6d8b; font-size: 12px; white-space: nowrap; }
-.avatar { display: grid; place-items: center; background: #e5edff; color: var(--navy); border-radius: 50%; width: 33px; height: 33px; font-weight: 700; font-size: 12px; }
+.avatar { background: white; border: 1px solid var(--line); border-radius: 50%; padding: 4px; width: 33px; height: 33px; }
 .icon-button { width: 36px; height: 36px; border-radius: 8px; justify-content: center; color: var(--muted); flex: none; }
 .icon-button:hover, .text-button:hover { background: var(--sky); color: var(--navy); }
 header .icon-button { color: #526281; }
@@ -142,7 +142,8 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .fields, .detail-fields { display: grid; gap: 10px; margin-top: 12px; }
 .fields { grid-template-columns: repeat(3, minmax(0,1fr)); }
 .measurement-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.detail-fields { grid-template-columns: 1fr 1fr; }
+.measurement-fields label { overflow-wrap: anywhere; }
+.detail-fields { grid-template-columns: minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.8fr); }
 .cost-columns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
 .cost-section { min-width: 0; padding: 16px 20px 12px; display: flex; flex-direction: column; }
 .cost-section + .cost-section { border-left: 1px solid var(--line); background: linear-gradient(180deg,#fdfaff,#fff 32%); }
@@ -258,18 +259,24 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .item-total { padding: 12px 20px; background: linear-gradient(120deg,#f0f5ff,#e9f0ff); border-top: 1px solid #d1def8; border-radius: 0 0 16px 16px; color: var(--navy); flex-wrap: wrap; }
 .item-total b { font-size: 19px; }
 .group-total { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 8px; border-top: 1px solid #cad8f4; }
-.estimate-summary { background: linear-gradient(125deg,#14264e,#1e438b); box-shadow: inset 0 1px #ffffff24, 0 7px 20px -12px #172c59bf; color: #f7faff; border-radius: 17px; padding: 12px 20px; }
 .estimate-summary dl { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
-.estimate-summary dt { color: #dce7ff; font-size: 12px; }
+.estimate-summary dl > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow); }
+.summary-material { color: #204991; background: #eaf1ff; }
+.summary-installation { color: #952448; background: #fff0f3; }
+.summary-selling { color: #14634e; background: #e7f6ef; }
+.estimate-summary dt { font-size: 12px; }
 .estimate-summary dd { font-weight: 650; overflow-wrap: anywhere; font-size: 19px; }
-.estimate-summary .grand-price { color: white; }
-#error:not(:empty) { color: #ffdbd6; margin-top: 8px; font-size: 12px; }
+#error:not(:empty) { color: #952448; margin-top: 8px; font-size: 12px; }
 .picker { position: relative; }
-.picker-toggle { padding: 0 8px; height: 39px; color: var(--muted); }
-.choices, .choice-message { position: absolute; z-index: 4; inset: calc(100% + 5px) 0 auto; background: white; border: 1px solid #cbd7eb; border-radius: 9px; box-shadow: 0 10px 26px #1a306626; padding: 5px; margin: 0; }
-.choices { list-style: none; max-height: 220px; overflow: auto; }
-.choices li { padding: 8px 9px; border-radius: 5px; overflow-wrap: anywhere; cursor: pointer; }
-.choices li:hover, .choices [aria-selected=true] { background: var(--sky); }
+.picker-toggle { justify-content: space-between; gap: 6px; padding: 0 9px; text-align: left; font-size: 14px; font-weight: 500; }
+.picker-toggle svg, .picker-value.placeholder { color: var(--muted); }
+.picker-toggle:hover, .picker-toggle[aria-expanded=true] { border-color: #9db6f2; background: var(--sky); }
+.picker-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-dropdown { position: absolute; z-index: 4; inset: calc(100% + 5px) 0 auto; background: white; border: 1px solid #cbd7eb; border-radius: 9px; box-shadow: 0 10px 26px #1a306626; padding: 5px; }
+.picker-search { width: 100%; min-height: 42px; padding: 7px 9px; border: 1px solid #cbd7eb; border-radius: 6px; background: #fafcff; font-size: 16px; font-weight: 500; }
+.choices { list-style: none; max-height: 220px; max-height: min(220px, 35dvh); overflow: auto; margin: 4px 0 0; padding: 3px; }
+.choices button { width: 100%; min-height: 40px; padding: 8px 9px; border-radius: 5px; text-align: left; overflow-wrap: anywhere; }
+.choices button:hover, .choices button[aria-current=true] { background: var(--sky); }
 .choice-message { padding: 9px; color: var(--muted); font-weight: 500; }
 .catalog-heading p { color: var(--muted); margin-top: 8px; }
 .catalog-heading #status { margin-top: 6px; }
@@ -298,6 +305,7 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 [data-staff]:not(.staff-ready) nav, [data-staff]:not(.staff-signed-in) .account,
 [data-staff]:not(.staff-ready) .account [data-action="help"] { display: none; }
 .staff-card { width: min(100%,420px); margin: clamp(20px,8vh,84px) auto 30px; padding: clamp(20px,5vw,32px); }
+.staff-logo { display: block; width: 150px; height: auto; margin-bottom: 16px; }
 .staff-card h1 { font-size: clamp(25px,5vw,34px); }
 .staff-card > p { margin-top: 8px; color: var(--muted); }
 .staff-card form { display: grid; gap: 14px; margin-top: 22px; }
@@ -321,6 +329,12 @@ dialog::backdrop { background: #19284a80; }
 .modal-head h2 { font-size: 21px; }
 .modal-actions { justify-content: flex-end; margin-top: 15px; }
 dialog p { color: var(--muted); margin-block: 5px 12px; }
+.cost-name-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.custom-cost-names { margin-top: 16px; }
+.custom-cost-names h3 { font-size: 14px; }
+.custom-name-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 10px; margin-top: 8px; }
+.remove-cost-field { display: flex; align-items: center; gap: 5px; min-height: 42px; color: var(--muted); }
+.remove-cost-field input { accent-color: var(--blue); }
 .field > input { display: block; margin-top: 6px; padding: 8px 10px; font-size: 16px; }
 .spec-editor { margin-block: 16px 10px; }
 .spec-editor h3 { font-size: 14px; }
@@ -385,7 +399,12 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .price-field .input-shell, .calculated-cost { min-height: 44px; }
   .price-field .input-shell input { min-height: 42px; }
   .editor-card { padding: 12px; }
-  .detail-fields { grid-template-columns: 1fr; }
+  .detail-fields { position: relative; gap: 6px; }
+  .detail-fields .field { font-size: 11px; }
+  .detail-fields .field > input { padding-inline: 6px; }
+  .picker { position: static; }
+  .picker-toggle { min-height: 44px; padding-inline: 6px; gap: 3px; font-size: 12px; }
+  .choices button { min-height: 44px; font-size: 14px; }
   .estimate-summary dl { grid-template-columns: 1fr 1fr; }
   .estimate-summary dl > :last-child { grid-column: 1 / -1; }
   .input-shell input, .project-detail-card .field > input { font-size: 16px; }

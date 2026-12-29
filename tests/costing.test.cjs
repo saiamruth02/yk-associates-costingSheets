@@ -59,8 +59,8 @@ test("accept valid Indian and Western number grouping in estimates and Excel", a
   assert.ok(quote({cost:"5,00"}).errors.cost);
   assert.ok(quote({materialQuantity:"1,0,000"}).errors.materialQuantity);
   const workbook = await build({name:"Grouped numbers",rows:[item],method:"markup"},[result],totals([result])).text();
-  assert.match(workbook, /<c r="G8"[^>]*><v>1000\.125<\/v>/);
-  assert.match(workbook, /<c r="I8"[^>]*><v>125000\.25<\/v>/);
+  assert.match(workbook, /<c r="F8"[^>]*><v>1000\.125<\/v>/);
+  assert.match(workbook, /<c r="H8"[^>]*><v>125000\.25<\/v>/);
   assert.match(workbook, /<c r="W8"[^>]*><v>1200<\/v>/);
 });
 test("calculate mixed currency and percentage charges using the section bases", () => {
@@ -91,8 +91,10 @@ test("preview the example breakdown and keep valid installation amounts visible"
 });
 test("export one costing row per material detail with item and project totals", async () => {
   const first = {...blank(), name:"GI ducting", specification:"24 gauge", groupId:"duct",
-    cost:"50", materialQuantity:"10", install:"20", installationQuantity:"10", miscellaneous:"30", installRate:"10"};
-  const second = {...first,specification:"22 gauge", materialQuantity:"8", miscellaneous:"", installRate:""};
+    cost:"50", materialQuantity:"10", install:"20", installationQuantity:"10", miscellaneous:"30", installRate:"10",
+    remarks:"Confirm finish", detailRemarks:"For exposed ductwork"};
+  const second = {...first,specification:"22 gauge", materialQuantity:"8", miscellaneous:"", installRate:"",
+    remarks:"For concealed ductwork", detailRemarks:""};
   const other = {...blank(),name:"Air diffuser",cost:"100"};
   const project = {name:"Duct estimate",client:"Test client",reference:"YK-01",revision:"02",rows:[first,other,second],method:"markup"};
   const results = project.rows.map(row => calculate(row,project.method));
@@ -103,11 +105,15 @@ test("export one costing row per material detail with item and project totals", 
   assert.match(bytes, /<c r="A2"[^>]+><is><t[^>]+>Project name : Duct estimate<\/t>/);
   assert.match(bytes, /<c r="B8"[^>]+><is><t[^>]+>24 gauge<\/t>/);
   assert.match(bytes, /<c r="B10"[^>]+><is><t[^>]+>22 gauge<\/t>/);
-  assert.match(bytes, /<c r="D8"[^>]+><f>[^<]+<\/f><v>253<\/v>/);
-  assert.ok(bytes.includes('<f>ROUND(E8+E10,2)</f><v>1353</v>'));
-  assert.ok(bytes.includes('<f>ROUND(SUM(E8:E10),2)</f><v>1453</v>'));
+  assert.match(bytes, /<c r="D7"[^>]+><is><t[^>]+>Item remarks<\/t>/);
+  assert.match(bytes, /<c r="D8"[^>]+><is><t[^>]+>Confirm finish\n\nFor exposed ductwork<\/t>/);
+  assert.match(bytes, /<c r="D10"[^>]+><is><t[^>]+>For concealed ductwork<\/t>/);
+  assert.ok(!bytes.includes("Material detail remarks"));
+  assert.match(bytes, /<c r="AC8"[^>]+><f>[^<]+<\/f><v>253<\/v>/);
+  assert.ok(bytes.includes('<f>ROUND(AD8+AD10,2)</f><v>1353</v>'));
+  assert.ok(bytes.includes('<f>ROUND(SUM(AD8:AD10),2)</f><v>1453</v>'));
 });
-test("export restored breakdowns after the summary columns and preserve literal names",async () => {
+test("group material and installation columns and put the combined total last",async () => {
   const p = demo();
   p.rows[0].name = "=2+2 & <test>";
   p.rows[0].specification = "22 gauge & <600 × 400>";
@@ -122,16 +128,43 @@ test("export restored breakdowns after the summary columns and preserve literal 
   const headings = [...bytes.matchAll(/<c r="([A-Z]+)7"[^>]+><is><t[^>]+>([^<]+)<\/t>/g)]
     .map(([,column,name]) => [column,name]);
   assert.deepEqual(headings.slice(0,5), [
-    ["A","Material name"], ["B","Material detail"], ["C","Material costing"],
-    ["D","Installation costing"], ["E","Combined costing"]
+    ["A","Material name"], ["B","Material detail"], ["C","Make"], ["D","Item remarks"], ["E","Item subtotal"]
   ]);
-  assert.equal(headings.length,28);
-  assert.ok(bytes.includes('<f>ROUND(SUM(C8:D8),2)</f><v>250042.5</v>'));
-  assert.ok(bytes.includes('<f>ROUND(SUM(E8:E13),2)</f><v>517860.1</v>'));
-  assert.match(bytes, /<c r="H8"[^>]*><is><t[^>]*>piece<\/t>/);
+  assert.equal(headings.length,30);
+  assert.deepEqual(headings.slice(-3), [["AB","Margin unit"], ["AC","Installation total"], ["AD","Material + Installation"]]);
+  assert.ok(bytes.includes('<mergeCell ref="F6:P6"/>'));
+  assert.ok(bytes.includes('<mergeCell ref="Q6:AC6"/>'));
+  assert.ok(bytes.includes('<f>ROUND(P8+AC8,2)</f><v>250042.5</v>'));
+  assert.ok(bytes.includes('<f>ROUND(SUM(AD8:AD13),2)</f><v>517860.1</v>'));
+  assert.match(bytes, /<c r="G8"[^>]*><is><t[^>]*>piece<\/t>/);
   assert.match(bytes, /<c r="R8"[^>]*><is><t[^>]*>sq ft<\/t>/);
-  assert.ok(bytes.includes('<f>G8*I8</f><v>185000</v>'));
+  assert.ok(bytes.includes('<f>F8*H8</f><v>185000</v>'));
   assert.ok(bytes.includes('<f>Q8*S8</f><v>12000</v>'));
-  assert.ok(bytes.includes('IF(L8="%",J8*K8/100,K8)'));
+  assert.ok(bytes.includes('IF(K8="%",I8*J8/100,J8)'));
   assert.ok(bytes.includes('IF(Z8="%",T8*Y8/100,Y8)'));
+});
+
+test("custom charges use base cost or a fixed rupee value and are added after margin", async () => {
+  const line = {...blank(),name:"GI ducting",cost:"1000",transport:"10",materialRate:"20",
+    install:"200",installRate:"10",materialCharges:[{name:"Handling",unit:"pct",value:"5"}],
+    installationCharges:[{name:"Site access",unit:"inr",value:"100"}]};
+  const result = calculate(line,"margin");
+  assert.equal(result.material,142500);
+  assert.equal(result.installation,32222);
+  assert.equal(result.amounts["material-charge-0"],5000);
+  assert.equal(result.amounts["installation-charge-0"],10000);
+  assert.match(quote({...line,materialCharges:[{name:"Handling",unit:"pct",value:"1001"}]}).errors["material-charge-0"],/1,000%/);
+
+  const project = {name:"Duct estimate",rows:[line],method:"margin"};
+  project.costFieldNames = {cost:"Vendor rate", materialRate:"Margin & overhead", installationQuantity:"TR count"};
+  const bytes = await build(project,[result],totals([result])).text();
+  assert.match(bytes, /<c r="H7"[^>]*><is><t[^>]*>Vendor rate<\/t>/);
+  assert.match(bytes, /<c r="O7"[^>]*><is><t[^>]*>Margin &amp; overhead unit<\/t>/);
+  assert.match(bytes, /<c r="U7"[^>]*><is><t[^>]*>Installation TR count<\/t>/);
+  assert.match(bytes, /<c r="P8"[^>]*><is><t[^>]*>Handling<\/t>/);
+  assert.match(bytes, /<c r="AG8"[^>]*><is><t[^>]*>Site access<\/t>/);
+  assert.match(bytes, /<c r="S8"[^>]*><f>IF\(R8="%",I8\*Q8\/100,Q8\)<\/f><v>50<\/v>/);
+  assert.match(bytes, /<c r="T8"[^>]*><f>[^<]+\+S8,2\)<\/f><v>1425<\/v>/);
+  assert.match(bytes, /<c r="AK8"[^>]*><f>[^<]+\+AJ8,2\)<\/f><v>322.22<\/v>/);
+  assert.match(bytes, /<c r="AL8"[^>]*><f>ROUND\(T8\+AK8,2\)<\/f><v>1747.22<\/v>/);
 });

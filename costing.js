@@ -4,6 +4,12 @@ globalThis.Costing = (() => {
   const materialKeys = ["cost", "transport", "labour", "materialRate"];
   const installationKeys = ["install", "accessories", "crew", "miscellaneous", "installRate"];
   const keys = [...materialKeys, ...installationKeys];
+  const fieldNames = Object.freeze({
+    materialQuantity:"Quantity", materialMeasure:"Unit", installationQuantity:"Quantity", installationMeasure:"Unit",
+    cost:"Purchase rate", transport:"Transport", labour:"Labour", materialRate:"Margin",
+    install:"Installation rate", accessories:"Accessories", crew:"Labour", miscellaneous:"Miscellaneous", installRate:"Margin"
+  });
+  const fieldName = (project, key) => project.costFieldNames?.[key]?.trim() || fieldNames[key];
   const defaultPercentages = new Set(["labour", "transport", "materialRate", "installRate"]);
   const isUnitPrice = key => key === "cost" || key === "install";
   const isRate = (key, row) => !isUnitPrice(key) && (row[key + "Unit"] ? row[key + "Unit"] === "pct" : defaultPercentages.has(key));
@@ -11,6 +17,15 @@ globalThis.Costing = (() => {
   const quantityKeys = ["materialQuantity", "installationQuantity"];
   const quantity = (row, type) => row[type + "Quantity"] ?? "1";
   const measure = (row, type) => row[type + "Measure"]?.trim() || "lot";
+  const chargesFor = (row, type) => row[type + "Charges"] ?? [];
+  const chargeKey = (type, index) => `${type}-charge-${index}`;
+
+  function remarksFor(row) {
+    const remarks = row.remarks ?? "";
+    const previousDetailRemarks = row.detailRemarks ?? "";
+    if (!previousDetailRemarks.trim() || remarks.trim() === previousDetailRemarks.trim()) return remarks;
+    return remarks.trim() ? remarks + "\n\n" + previousDetailRemarks : previousDetailRemarks;
+  }
 
   function numberText(value) {
     const text = String(value).trim();
@@ -26,27 +41,27 @@ globalThis.Costing = (() => {
     return BigInt(Math.round(number * 1000));
   }
 
-  function validate(key, raw, method, row) {
+  function validate(raw, percent, grossMargin = false) {
     const s = numberText(raw);
     if (!s) return "";
     if (!/^(?:\d+\.?\d{0,2}|\.\d{1,2})$/.test(s)) return "Use a positive number or zero, with up to two decimal places.";
-    if (isRate(key, row) && method === "margin" && key.endsWith("Rate") && Number(s) >= 100) return "Gross margin must be below 100%.";
-    if (isRate(key, row) && Number(s) > 1000) return "Enter a percentage up to 1,000%.";
-    if (!isRate(key, row) && Number(s) >= 100000000) return "Enter an amount below ₹10 crore per field.";
+    if (percent && grossMargin && Number(s) >= 100) return "Gross margin must be below 100%.";
+    if (percent && Number(s) > 1000) return "Enter a percentage up to 1,000%.";
+    if (!percent && Number(s) >= 100000000) return "Enter an amount below ₹10 crore per field.";
     return "";
   }
 
   // Keep full precision for section totals. Round the displayed breakdown separately.
   function calculate(row, method) {
     const errors = {};
-    function parse(key) {
-      const value = row[key] ?? "";
-      const error = validate(key, value, method, row);
+    function parse(key, value, percent, grossMargin) {
+      const error = validate(value, percent, grossMargin);
       if (error) errors[key] = error;
       return error ? 0n : BigInt(Math.round(Number(numberText(value)) * 100));
     }
     /** @type {Record<string,bigint>} */
-    const values = Object.fromEntries(keys.map(key => [key,parse(key)]));
+    const values = Object.fromEntries(keys.map(key =>
+      [key,parse(key, row[key] ?? "", isRate(key,row), method === "margin" && key.endsWith("Rate"))]));
     const materialQuantity = quantityInThousandths(quantity(row, "material"));
     const installationQuantity = quantityInThousandths(quantity(row, "installation"));
     const quantityError = "Enter a quantity from 0.001 to 1,000,000, with up to 3 decimals.";
@@ -57,9 +72,14 @@ globalThis.Costing = (() => {
     const amounts = {};
     const roundPaise = (numerator, denominator = amountScale) => (numerator + denominator / 2n) / denominator;
 
-    /** @param {string[]} sectionKeys @param {bigint|null} quantity */
-    function quoteSection(sectionKeys, quantity) {
-      if (quantity == null || sectionKeys.some(key => errors[key])) return null;
+    /** @param {string} type @param {string[]} sectionKeys @param {bigint|null} quantity */
+    function quoteSection(type, sectionKeys, quantity) {
+      const extraCharges = chargesFor(row,type).map((charge,index) => {
+        const key = chargeKey(type,index);
+        const percent = charge.unit === "pct";
+        return {key, percent, value:parse(key, charge.value ?? "", percent)};
+      });
+      if (quantity == null || sectionKeys.some(key => errors[key]) || extraCharges.some(charge => errors[charge.key])) return null;
       const rateKey = sectionKeys[0];
       const charges = sectionKeys.slice(1, -1);
       const marginKey = sectionKeys[sectionKeys.length - 1];
@@ -72,17 +92,20 @@ globalThis.Costing = (() => {
       const marginScale = percentageMargin ? (method === "margin" ? scale - margin : scale) : 1n;
       const marginDenominator = amountScale * marginScale;
       const marginNumerator = percentageMargin ? subtotal * margin : margin * marginDenominator;
-      const total = roundPaise(subtotal * marginScale + marginNumerator, marginDenominator);
+      const extraAmounts = extraCharges.map(charge => charge.percent ? base * charge.value : charge.value * amountScale);
+      const extraTotal = extraAmounts.reduce((sum, amount) => sum + amount, 0n);
+      const total = roundPaise((subtotal + extraTotal) * marginScale + marginNumerator, marginDenominator);
 
       if (total <= BigInt(Number.MAX_SAFE_INTEGER)) {
         amounts[rateKey] = Number(roundPaise(base * scale));
         charges.forEach((charge, index) => { amounts[charge] = Number(roundPaise(chargeAmounts[index])); });
         amounts[marginKey] = Number(roundPaise(marginNumerator, marginDenominator));
+        extraCharges.forEach((charge, index) => { amounts[charge.key] = Number(roundPaise(extraAmounts[index])); });
       }
       return total;
     }
-    const material = quoteSection(materialKeys, materialQuantity);
-    const installation = quoteSection(installationKeys, installationQuantity);
+    const material = quoteSection("material", materialKeys, materialQuantity);
+    const installation = quoteSection("installation", installationKeys, installationQuantity);
     if (material == null || installation == null) return {errors, amounts, material: null, installation: null, selling: null};
     const selling = material + installation;
     if (!Number.isSafeInteger(Number(selling))) {
@@ -119,6 +142,6 @@ globalThis.Costing = (() => {
     rows[4].materialRate = "2000";
     return {name: "Meridian Business Park", sample: true, method: "markup", rows, updated: Date.now()};
   }
-  return {keys, materialKeys, installationKeys, isUnitPrice, isRate, calculate, totals, blank, demo, quantityKeys, quantity, measure, numberText};
+  return {keys, materialKeys, installationKeys, fieldNames, fieldName, isUnitPrice, isRate, calculate, totals, blank, demo, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey, remarksFor};
 })();
 if (typeof module !== "undefined") module.exports = globalThis.Costing;

@@ -16,7 +16,7 @@ if (!urlIsValid || !keyIsValid) {
 }
 
 const output = path.join(__dirname,"deploy","staff");
-const assets = ["styles.css","costing.js","icons.js","excel.js","cloud-workspace.js","app.js","mark.svg","air.svg"];
+const assets = ["styles.css","costing.js","icons.js","excel.js","cloud-workspace.js","app.js","mark.svg","logo.png","air.svg"];
 const html = fs.readFileSync(path.join(__dirname,"index.html"),"utf8");
 
 fs.mkdirSync(output,{recursive:true});
