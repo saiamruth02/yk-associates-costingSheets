@@ -353,7 +353,7 @@
       <div class="breadcrumb"><a href="#home">Back</a></div>
       <div class="heading"><div><h1>Cost Estimate</h1>
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
-      <div class="actions"><a class="outline" href="${projectRoutes.summary}">${icon("sheet")}Summary</a>${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
       </div>
       ${projectHeader(project)}
       <div class="estimate-layout${row ? "" : " empty-estimate"}">
@@ -678,7 +678,9 @@
       if (!ready) return renderStaffGate();
     }
     const view = page();
-    document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === "#" + view ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+    $("[data-project-summary]").hidden = view !== "estimate" && view !== "summary";
+    const activeHref = projectRoutes[view] ?? "#" + view;
+    document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
     document.title = (view === "estimate" ? "Cost Estimate" : view === "home" ? "Home" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
     main.innerHTML = view === "estimate" ? estimateView(current()) : view === "home" ? homeView() : view === "summary" ? summaryView(current()) : catalogView();
     if (view === "estimate") updateEstimate();
