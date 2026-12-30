@@ -397,8 +397,8 @@
   }
 
   function summaryView(project) {
-    if (!project) return `<div class="heading"><h1>Summary</h1></div>
-      <section class="panel empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
+    if (!project) return `<div class="heading summary-heading"><h1>Summary</h1></div>
+      <section class="panel empty summary-empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
     const list = results(project), total = totals(list);
     const margin = (row,key) => {
       const raw = row[key] ?? "";
@@ -423,7 +423,7 @@
           <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
         ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
-      : `<section class="panel empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
+      : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
   }
 
   function renderStaffGate() {

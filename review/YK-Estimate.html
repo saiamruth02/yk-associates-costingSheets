@@ -307,11 +307,14 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .summary-table tfoot td:nth-child(4) { background: #d9f0e5; }
 .summary-table tfoot th, .summary-table tfoot td { border-bottom: 0; }
 .summary-table, .summary-table th, .summary-table td, .summary-heading > div:first-child, .summary-heading > div:first-child *, .summary-caption, .summary-error { color: #000; }
+.summary-heading { color: #000; }
+.summary-empty, .summary-empty * { color: #000; }
 .summary-table thead th:nth-child(6), .summary-table tbody td:nth-child(6), .summary-table tfoot td:nth-child(1),
 .summary-table thead th:nth-child(9), .summary-table tbody td:nth-child(9), .summary-table tfoot td:nth-child(3) {
   background: #e5e7eb; color: #000; font-weight: 700;
 }
-.summary-heading .actions .primary { color: #000; background: #fff; border-color: #cbd5e1; box-shadow: none; }
+.summary-heading .actions .primary, .summary-heading .actions .outline { color: #000; }
+.summary-heading .actions .primary { background: #fff; border-color: #cbd5e1; box-shadow: none; }
 .summary-heading .actions .primary:hover { background: #f3f4f6; }
 .summary-caption { margin-top: 9px; font-size: 12px; }
 .summary-error { margin-top: 8px; font-size: 12px; }
@@ -1381,8 +1384,8 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   }
 
   function summaryView(project) {
-    if (!project) return `<div class="heading"><h1>Summary</h1></div>
-      <section class="panel empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
+    if (!project) return `<div class="heading summary-heading"><h1>Summary</h1></div>
+      <section class="panel empty summary-empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
     const list = results(project), total = totals(list);
     const margin = (row,key) => {
       const raw = row[key] ?? "";
@@ -1407,7 +1410,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
           <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
         ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
-      : `<section class="panel empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
+      : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
   }
 
   function renderStaffGate() {
