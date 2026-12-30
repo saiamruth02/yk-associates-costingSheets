@@ -68,7 +68,13 @@
     ["22 gauge · 600 × 400 mm", "24 gauge · 400 × 250 mm"], ["19 mm · closed cell"], ["300 × 300 mm · 4-way"]
   ];
   state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
-  const page = () => location.hash === "#materials" ? "materials" : location.hash === "#summary" ? "summary" : location.hash === "#home" || !current() ? "home" : "estimate";
+  const projectRoutes = {estimate:"#estimate", summary:"#estimate/summary"};
+  function page() {
+    if (location.hash === "#materials") return "materials";
+    if (current() && location.hash === projectRoutes.estimate) return "estimate";
+    if (current() && location.hash === projectRoutes.summary) return "summary";
+    return "home";
+  }
   const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
   const results = p => p.rows.map(r => calculate(r, p.method));
   const cloudLabels = {saved:"Saved online", pending:"Saving changes…", error:"Changes not saved", conflict:"Workspace changed elsewhere"};
@@ -147,7 +153,7 @@
     if (state.active !== index || page() !== "estimate") selected = 0;
     state.active = index;
     save(false);
-    if (location.hash !== "#" + destination) location.hash = destination;
+    if (location.hash !== projectRoutes[destination]) location.hash = projectRoutes[destination];
     else render();
   }
   function closeMenu() {
@@ -347,7 +353,7 @@
       <div class="breadcrumb"><a href="#home">Back</a></div>
       <div class="heading"><div><h1>Cost Estimate</h1>
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
-      <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      <div class="actions"><a class="outline" href="${projectRoutes.summary}">${icon("sheet")}Summary</a>${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
       </div>
       ${projectHeader(project)}
       <div class="estimate-layout${row ? "" : " empty-estimate"}">
@@ -397,8 +403,6 @@
   }
 
   function summaryView(project) {
-    if (!project) return `<div class="heading summary-heading"><h1>Summary</h1></div>
-      <section class="panel empty summary-empty"><h2>Select a project</h2><p>Open a project from Home to view its summary.</p><a class="outline" href="#home">Go to Home</a></section>`;
     const list = results(project), total = totals(list);
     const margin = (row,key) => {
       const raw = row[key] ?? "";
@@ -414,7 +418,7 @@
     }).join("");
     return `<div class="heading summary-heading"><div><h1>Summary</h1><p>${esc(project.name)}</p>
       <span id="status" role="status">${status()}</span></div>
-      <div class="actions">${button("switch","Switch project","down","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      <div class="actions"><a class="outline" href="${projectRoutes.estimate}">Back to estimate</a>${button("switch","Switch project","down","outline")}${button("export","Export Excel","download","primary")}</div></div>
       ${project.rows.length ? `<div class="panel summary-table-wrap" tabindex="0" role="region" aria-label="Project costing summary, scroll horizontally for all columns">
         <table class="summary-table"><thead><tr><th scope="col">Material name</th><th scope="col">Make</th><th scope="col">Material detail</th>
           <th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
@@ -423,7 +427,7 @@
           <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
         ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
-      : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p><a class="outline" href="#estimate">Open cost estimate</a></section>`}`;
+      : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p></section>`}`;
   }
 
   function renderStaffGate() {
