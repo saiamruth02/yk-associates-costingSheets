@@ -607,10 +607,10 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
       <nav id="workspace-nav" aria-label="Workspace">
         <span class="sidebar-label">Workspace</span>
         <a href="#home" data-icon="home" title="Dashboard"><span class="sidebar-text">Dashboard</span></a>
+        <a href="#cost-projects" data-icon="sheet" title="Cost Estimate"><span class="sidebar-text">Cost Estimate</span></a>
+        <a href="#expense-projects" data-icon="rupee" title="Expense Estimate"><span class="sidebar-text">Expense Estimate</span></a>
         <a href="#materials" data-icon="box" title="Materials"><span class="sidebar-text">Materials</span></a>
         <span class="sidebar-label project-nav-label" data-project-nav hidden>Current project</span>
-        <a href="#estimate" data-project-nav data-icon="sheet" title="Cost Estimate" hidden><span class="sidebar-text">Cost Estimate</span></a>
-        <a href="#estimate/expenses" data-project-nav data-icon="rupee" title="Expense Estimate" hidden><span class="sidebar-text">Expense Estimate</span></a>
         <a href="#estimate/summary" data-project-summary data-icon="summary" title="Summary" hidden><span class="sidebar-text">Summary</span></a>
       </nav>
       <div class="account"><span class="storage-label">Local workspace</span>
@@ -1192,8 +1192,11 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   ];
   state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
   const projectRoutes = {estimate:"#estimate", expenses:"#estimate/expenses", summary:"#estimate/summary"};
+  const estimateLists = {"cost-projects":"estimate", "expense-projects":"expenses"};
   function page() {
     if (location.hash === "#materials") return "materials";
+    const route = location.hash.slice(1);
+    if (Object.hasOwn(estimateLists,route)) return route;
     if (current() && location.hash === projectRoutes.estimate) return "estimate";
     if (current() && location.hash === projectRoutes.expenses) return "expenses";
     if (current() && location.hash === projectRoutes.summary) return "summary";
@@ -1261,18 +1264,24 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   const projectsByRecent = () => state.projects.map((p,i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
   const projectType = project => project.startView === "expenses" ? "expenses" : "estimate";
   let dashboardFilter = "all";
-  function homeView() {
+  function homeView(view) {
     const all = projectsByRecent();
     const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expense estimates","sliders"]];
     const matching = type => type === "all" ? all : all.filter(({p}) => projectType(p) === type);
-    const projects = matching(dashboardFilter);
-    return `<div class="heading"><div><h1>Dashboard</h1><span id="status" role="status">${status()}</span></div>
-      <div class="actions">${button("new","New cost project","plus","primary")}${button("newExpense","New expense project","plus","outline")}</div></div>
-      <section class="dashboard-overview" aria-label="Filter projects">
+    const type = estimateLists[view];
+    const filter = type ?? dashboardFilter;
+    const projects = matching(filter);
+    const title = type === "expenses" ? "Expense Estimate" : type === "estimate" ? "Cost Estimate" : "Dashboard";
+    const newCost = button("new","New cost project","plus","primary");
+    const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
+    const actions = type === "expenses" ? newExpense : type === "estimate" ? newCost : newCost + newExpense;
+    return `<div class="heading"><div><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
+      <div class="actions">${actions}</div></div>
+      ${type ? "" : `<section class="dashboard-overview" aria-label="Filter projects">
       ${sections.map(([type,label,symbol]) => `<button type="button" data-action="projectFilter" data-filter="${type}" aria-pressed="${dashboardFilter === type}" class="panel dashboard-card">
         <span class="tile ${type === "expenses" ? "installation" : "material"}">${icon(symbol,18)}</span><span>${label}</span><strong>${matching(type).length}</strong>
       </button>`).join("")}
-      </section><section class="panel"><div class="toolbar"><h2>${sections.find(([type]) => type === dashboardFilter)[1]} <span class="count">${projects.length}</span></h2></div>
+      </section>`}<section class="panel"><div class="toolbar"><h2>${type ? "Projects" : sections.find(([name]) => name === filter)[1]} <span class="count">${projects.length}</span></h2></div>
       ${projects.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
         <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
@@ -1489,7 +1498,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       return `<button class="item-entry" data-action="selectItem" data-id="${index}" aria-pressed="${indexes.includes(selected)}"><span><strong>${esc(itemName(item))}</strong><small>${esc(indexes.length > 1 ? indexes.length + " material details" : item.specification || "")}</small></span><span class="item-amount">${money(groupTotal(list,indexes))}</span></button>`;
     }).join("");
     return `<div class="project-page-head">
-      <div class="breadcrumb"><a href="#home">Back</a></div>
+      <div class="breadcrumb"><a href="#cost-projects">Cost projects</a><a href="#estimate/expenses">Open expense estimate</a></div>
       <div class="heading"><div><h1>Cost Estimate</h1>
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
       <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
@@ -1557,7 +1566,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   }
 
   function expensesView(project) {
-    return `<div class="breadcrumb"><a href="#home">Back to projects</a></div>
+    return `<div class="breadcrumb"><a href="#expense-projects">Expense projects</a><a href="#estimate">Open cost estimate</a></div>
       <div class="heading"><div><h1>Expense Estimate</h1><p>${esc(project.name)}</p></div>
       <div class="actions">${button("switch","Switch project","down","outline")}</div></div>
       <section class="panel empty"><h2>Expense Estimate</h2><p>Expense details will appear here.</p></section>`;
@@ -1845,10 +1854,10 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
     const view = page();
     const projectOpen = Object.hasOwn(projectRoutes,view);
     document.querySelectorAll("[data-project-nav], [data-project-summary]").forEach(link => { link.hidden = !projectOpen; });
-    const activeHref = projectRoutes[view] ?? "#" + view;
+    const activeHref = view === "estimate" ? "#cost-projects" : view === "expenses" ? "#expense-projects" : projectRoutes[view] ?? "#" + view;
     workspaceNav.querySelectorAll("a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-    document.title = (view === "estimate" ? "Cost Estimate" : view === "expenses" ? "Expense Estimate" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
-    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expenses" ? expensesView(current()) : view === "home" ? homeView() : view === "summary" ? summaryView(current()) : catalogView();
+    document.title = (activeHref === "#cost-projects" ? "Cost Estimate" : activeHref === "#expense-projects" ? "Expense Estimate" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expenses" ? expensesView(current()) : view === "summary" ? summaryView(current()) : view === "materials" ? catalogView() : homeView(view);
     if (view === "estimate") updateEstimate();
     if (focusNewItem) {
       focusNewItem = false;
