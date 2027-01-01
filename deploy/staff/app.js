@@ -18,7 +18,7 @@
     return input !== "" && Number.isFinite(value) ? format(value) : input;
   }
   let state, storedSnapshot = null, storageOK = true, storagePaused = false;
-  let timer, popupOwner, focusNewItem = false, selected = 0, catalogQuery = "";
+  let timer, popupOwner, focusNewItem = false, selected = 0, catalogQuery = "", projectQuery = "";
   let staffPage = hosted ? "loading" : "workspace", staffMessage = "", staffEmail = "";
   let staffClient, staffWriter, staffProfile, staffPoll, staffAttempt = 0, cloudStatus = "saved";
   let staffSignedIn = false, staffLoggingOut = false;
@@ -138,8 +138,9 @@
       <div class="actions">${button("new","New project","plus",isSheet ? "outline" : "primary")}
       ${isSheet ? button("export","Export Excel","download","primary") : ""}</div></div>`;
   }
+  const projectsByRecent = () => state.projects.map((p,i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
   function homeView() {
-    const projects = state.projects.map((p, i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
+    const projects = projectsByRecent();
     return heading("Home", false) + `<section class="panel"><div class="toolbar"><h2>Projects <span class="count">${projects.length}</span></h2></div>
       ${projects.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
@@ -395,11 +396,25 @@
       <span class="spec-tags">${material.specifications.slice(0,2).map(value => `<span>${esc(value)}</span>`).join("")}${material.specifications.length > 2 ? `<span>+${material.specifications.length - 2}</span>` : ""}</span>${icon("right",18)}</button>`).join("");
   }
 
+  function projectOverviewList() {
+    const query = normalize(projectQuery);
+    const projects = projectsByRecent().filter(({p}) => normalize(p.name).includes(query));
+    if (!projects.length) return `<p class="project-overview-empty">${state.projects.length ? "No matching projects." : "No projects yet."}</p>`;
+    return projects.map(({p,i}) => `<button type="button" class="project-overview-entry" data-action="open" data-id="${i}">
+      <span><strong>${esc(p.name)}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}</small></span>${icon("right",16)}</button>`).join("");
+  }
+
   function catalogView() {
-    return `<div class="heading catalog-heading"><div><h1>Materials</h1><p>Save the materials and their details you reuse in estimates.</p><span id="status" role="status">${status()}</span></div>${button("newMaterial","Add material","plus","primary")}</div>
-      <section class="panel catalog-panel"><div class="catalog-toolbar"><h2>Material library <span class="count">${state.materials.length}</span></h2>
+    return `<div class="heading catalog-heading"><div><h1>Materials</h1><span id="status" role="status">${status()}</span></div>${button("newMaterial","Add material","plus","primary")}</div>
+      <div class="materials-layout">
+      <section class="panel catalog-panel" aria-labelledby="material-library-heading"><div class="catalog-toolbar"><h2 id="material-library-heading">Material library <span class="count">${state.materials.length}</span></h2>
       <div class="search-box">${icon("search",18)}<input id="catalog-search" type="search" aria-label="Search materials and their details" placeholder="Search materials" value="${esc(catalogQuery)}"></div></div>
-      <div id="catalog-list">${catalogList()}</div></section>`;
+      <div id="catalog-list" class="materials-list">${catalogList()}</div></section>
+      <section class="panel" aria-labelledby="project-overview-heading">
+        <div class="catalog-toolbar"><h2 id="project-overview-heading">Projects <span class="count">${state.projects.length}</span></h2>
+        <div class="search-box">${icon("search",16)}<input id="project-search" type="search" aria-label="Search projects by name" placeholder="Search projects" value="${esc(projectQuery)}"></div></div>
+        <div id="project-overview-list" class="materials-list project-overview-list">${projectOverviewList()}</div>
+      </section></div>`;
   }
 
   function summaryView(project) {
@@ -412,7 +427,7 @@
       const result = list[index];
       return `<tr>
         <th scope="row">${esc(itemName(row))}</th><td>${esc(row.make || "—")}</td><td>${esc(row.specification || "—")}</td>
-        <td>${money(result.amounts.cost)}</td><td>${margin(row,"materialRate")}</td><td>${money(result.material)}</td>
+        <td>${esc(measure(row,"material"))}</td><td>${esc(quantity(row,"material"))}</td><td>${money(result.amounts.cost)}</td><td>${margin(row,"materialRate")}</td><td>${money(result.material)}</td>
         <td>${money(result.amounts.install)}</td><td>${margin(row,"installRate")}</td><td>${money(result.installation)}</td><td>${money(result.selling)}</td>
       </tr>`;
     }).join("");
@@ -421,9 +436,9 @@
       <div class="actions"><a class="outline" href="${projectRoutes.estimate}">Back to estimate</a>${button("switch","Switch project","down","outline")}${button("export","Export Excel","download","primary")}</div></div>
       ${project.rows.length ? `<div class="panel summary-table-wrap" tabindex="0" role="region" aria-label="Project costing summary, scroll horizontally for all columns">
         <table class="summary-table"><thead><tr><th scope="col">Material name</th><th scope="col">Make</th><th scope="col">Material detail</th>
-          <th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
+          <th scope="col">UOM</th><th scope="col">Qty</th><th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
           <th scope="col">Installation cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal installation</th><th scope="col">Total selling price</th></tr></thead>
-        <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="5">Project total</th><td>${money(total?.material)}</td>
+        <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="7">Project total</th><td>${money(total?.material)}</td>
           <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
         ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
@@ -467,6 +482,7 @@
     state = {projects:[],materials:[],active:0};
     selected = 0;
     catalogQuery = "";
+    projectQuery = "";
     staffPage = "login";
     staffMessage = "";
     staffEmail = "";
@@ -1105,6 +1121,11 @@
     if (input.id === "catalog-search") {
       catalogQuery = input.value;
       $("#catalog-list").innerHTML = catalogList();
+      return;
+    }
+    if (input.id === "project-search") {
+      projectQuery = input.value;
+      $("#project-overview-list").innerHTML = projectOverviewList();
       return;
     }
     if (input.dataset.projectKey) {

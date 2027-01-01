@@ -91,7 +91,7 @@ globalThis.EstimateExcel = (() => {
   function sheet(project, results, total, withLogo) {
     const columns = [
       ["A","Material name",29], ["B","Make",20], ["C","Material detail",30],
-      ["D","Item remarks",36], ["E","Item subtotal",19]
+      ["D","UOM",15], ["E","Qty",15], ["F","Item remarks",36], ["G","Item subtotal",19]
     ];
     function addColumn(heading, width) {
       const column = columnName(columns.length + 1);
@@ -164,11 +164,11 @@ globalThis.EstimateExcel = (() => {
       }).join("");
       const group = groups.get(item.groupId);
       const subtotal = group?.length > 1 && group[0] === i ?
-        num("E"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
+        num("G"+n,group.reduce((sum,index) => sum + results[index].selling,0)/100,cellStyle.combined,
           `ROUND(${group.map(index => combinedColumn+(index+firstItem)).join("+")},2)`) : "";
       const itemRemarks = pricing.remarksFor(item);
       rows.push(row(n,str("A"+n,item.name,cellStyle.text)+str("B"+n,item.make || "",cellStyle.text)+str("C"+n,spec,cellStyle.text)+
-        str("D"+n,itemRemarks,cellStyle.text)+subtotal+breakdown+
+        str("D"+n,pricing.measure(item,"material"),cellStyle.text)+num("E"+n,Number(pricing.numberText(pricing.quantity(item,"material"))),cellStyle.number,material.quantity+n)+str("F"+n,itemRemarks,cellStyle.text)+subtotal+breakdown+
         num(combinedColumn+n,result.selling/100,cellStyle.combined,`ROUND(${material.totalColumn}${n}+${installation.totalColumn}${n},2)`),
         Math.max(24,wrappedHeight(item.name,24),wrappedHeight(spec,26),wrappedHeight(itemRemarks,34),
           ...sections.flatMap(section => pricing.chargesFor(item,section.type).map(charge => wrappedHeight(charge.name,23))))));

@@ -59,9 +59,9 @@ test("accept valid Indian and Western number grouping in estimates and Excel", a
   assert.ok(quote({cost:"5,00"}).errors.cost);
   assert.ok(quote({materialQuantity:"1,0,000"}).errors.materialQuantity);
   const workbook = await build({name:"Grouped numbers",rows:[item],method:"markup"},[result],totals([result])).text();
-  assert.match(workbook, /<c r="F8"[^>]*><v>1000\.125<\/v>/);
-  assert.match(workbook, /<c r="H8"[^>]*><v>125000\.25<\/v>/);
-  assert.match(workbook, /<c r="W8"[^>]*><v>1200<\/v>/);
+  assert.match(workbook, /<c r="H8"[^>]*><v>1000\.125<\/v>/);
+  assert.match(workbook, /<c r="J8"[^>]*><v>125000\.25<\/v>/);
+  assert.match(workbook, /<c r="Y8"[^>]*><v>1200<\/v>/);
 });
 test("calculate mixed currency and percentage charges using the section bases", () => {
   const row = {
@@ -105,13 +105,13 @@ test("export one costing row per material detail with item and project totals", 
   assert.match(bytes, /<c r="A2"[^>]+><is><t[^>]+>Project name : Duct estimate<\/t>/);
   assert.match(bytes, /<c r="C8"[^>]+><is><t[^>]+>24 gauge<\/t>/);
   assert.match(bytes, /<c r="C10"[^>]+><is><t[^>]+>22 gauge<\/t>/);
-  assert.match(bytes, /<c r="D7"[^>]+><is><t[^>]+>Item remarks<\/t>/);
-  assert.match(bytes, /<c r="D8"[^>]+><is><t[^>]+>Confirm finish\n\nFor exposed ductwork<\/t>/);
-  assert.match(bytes, /<c r="D10"[^>]+><is><t[^>]+>For concealed ductwork<\/t>/);
+  assert.match(bytes, /<c r="F7"[^>]+><is><t[^>]+>Item remarks<\/t>/);
+  assert.match(bytes, /<c r="F8"[^>]+><is><t[^>]+>Confirm finish\n\nFor exposed ductwork<\/t>/);
+  assert.match(bytes, /<c r="F10"[^>]+><is><t[^>]+>For concealed ductwork<\/t>/);
   assert.ok(!bytes.includes("Material detail remarks"));
-  assert.match(bytes, /<c r="AC8"[^>]+><f>[^<]+<\/f><v>253<\/v>/);
-  assert.ok(bytes.includes('<f>ROUND(AD8+AD10,2)</f><v>1353</v>'));
-  assert.ok(bytes.includes('<f>ROUND(SUM(AD8:AD10),2)</f><v>1453</v>'));
+  assert.match(bytes, /<c r="AE8"[^>]+><f>[^<]+<\/f><v>253<\/v>/);
+  assert.ok(bytes.includes('<f>ROUND(AF8+AF10,2)</f><v>1353</v>'));
+  assert.ok(bytes.includes('<f>ROUND(SUM(AF8:AF10),2)</f><v>1453</v>'));
 });
 test("group material and installation columns and put the combined total last",async () => {
   const p = demo();
@@ -127,21 +127,23 @@ test("group material and installation columns and put the combined total last",a
   assert.match(bytes, /<c r="C8"[^>]+><is><t[^>]+>22 gauge &amp; &lt;600 × 400&gt;<\/t>/);
   const headings = [...bytes.matchAll(/<c r="([A-Z]+)7"[^>]+><is><t[^>]+>([^<]+)<\/t>/g)]
     .map(([,column,name]) => [column,name]);
-  assert.deepEqual(headings.slice(0,5), [
-    ["A","Material name"], ["B","Make"], ["C","Material detail"], ["D","Item remarks"], ["E","Item subtotal"]
+  assert.deepEqual(headings.slice(0,7), [
+    ["A","Material name"], ["B","Make"], ["C","Material detail"], ["D","UOM"], ["E","Qty"], ["F","Item remarks"], ["G","Item subtotal"]
   ]);
-  assert.equal(headings.length,30);
-  assert.deepEqual(headings.slice(-3), [["AB","Margin unit"], ["AC","Installation total"], ["AD","Material + Installation"]]);
-  assert.ok(bytes.includes('<mergeCell ref="F6:P6"/>'));
-  assert.ok(bytes.includes('<mergeCell ref="Q6:AC6"/>'));
-  assert.ok(bytes.includes('<f>ROUND(P8+AC8,2)</f><v>250042.5</v>'));
-  assert.ok(bytes.includes('<f>ROUND(SUM(AD8:AD13),2)</f><v>517860.1</v>'));
-  assert.match(bytes, /<c r="G8"[^>]*><is><t[^>]*>piece<\/t>/);
-  assert.match(bytes, /<c r="R8"[^>]*><is><t[^>]*>sq ft<\/t>/);
-  assert.ok(bytes.includes('<f>F8*H8</f><v>185000</v>'));
-  assert.ok(bytes.includes('<f>Q8*S8</f><v>12000</v>'));
-  assert.ok(bytes.includes('IF(K8="%",I8*J8/100,J8)'));
-  assert.ok(bytes.includes('IF(Z8="%",T8*Y8/100,Y8)'));
+  assert.equal(headings.length,32);
+  assert.deepEqual(headings.slice(-3), [["AD","Margin unit"], ["AE","Installation total"], ["AF","Material + Installation"]]);
+  assert.ok(bytes.includes('<mergeCell ref="H6:R6"/>'));
+  assert.ok(bytes.includes('<mergeCell ref="S6:AE6"/>'));
+  assert.ok(bytes.includes('<f>ROUND(R8+AE8,2)</f><v>250042.5</v>'));
+  assert.ok(bytes.includes('<f>ROUND(SUM(AF8:AF13),2)</f><v>517860.1</v>'));
+  assert.match(bytes, /<c r="D8"[^>]*><is><t[^>]*>piece<\/t>/);
+  assert.match(bytes, /<c r="E8"[^>]*><f>H8<\/f><v>1<\/v>/);
+  assert.match(bytes, /<c r="I8"[^>]*><is><t[^>]*>piece<\/t>/);
+  assert.match(bytes, /<c r="T8"[^>]*><is><t[^>]*>sq ft<\/t>/);
+  assert.ok(bytes.includes('<f>H8*J8</f><v>185000</v>'));
+  assert.ok(bytes.includes('<f>S8*U8</f><v>12000</v>'));
+  assert.ok(bytes.includes('IF(M8="%",K8*L8/100,L8)'));
+  assert.ok(bytes.includes('IF(AB8="%",V8*AA8/100,AA8)'));
 });
 
 test("custom charges use base cost or a fixed rupee value and are added after margin", async () => {
@@ -158,13 +160,13 @@ test("custom charges use base cost or a fixed rupee value and are added after ma
   const project = {name:"Duct estimate",rows:[line],method:"margin"};
   project.costFieldNames = {cost:"Vendor rate", materialRate:"Margin & overhead", installationQuantity:"TR count"};
   const bytes = await build(project,[result],totals([result])).text();
-  assert.match(bytes, /<c r="H7"[^>]*><is><t[^>]*>Vendor rate<\/t>/);
-  assert.match(bytes, /<c r="O7"[^>]*><is><t[^>]*>Margin &amp; overhead unit<\/t>/);
-  assert.match(bytes, /<c r="U7"[^>]*><is><t[^>]*>Installation TR count<\/t>/);
-  assert.match(bytes, /<c r="P8"[^>]*><is><t[^>]*>Handling<\/t>/);
-  assert.match(bytes, /<c r="AG8"[^>]*><is><t[^>]*>Site access<\/t>/);
-  assert.match(bytes, /<c r="S8"[^>]*><f>IF\(R8="%",I8\*Q8\/100,Q8\)<\/f><v>50<\/v>/);
-  assert.match(bytes, /<c r="T8"[^>]*><f>[^<]+\+S8,2\)<\/f><v>1425<\/v>/);
-  assert.match(bytes, /<c r="AK8"[^>]*><f>[^<]+\+AJ8,2\)<\/f><v>322.22<\/v>/);
-  assert.match(bytes, /<c r="AL8"[^>]*><f>ROUND\(T8\+AK8,2\)<\/f><v>1747.22<\/v>/);
+  assert.match(bytes, /<c r="J7"[^>]*><is><t[^>]*>Vendor rate<\/t>/);
+  assert.match(bytes, /<c r="Q7"[^>]*><is><t[^>]*>Margin &amp; overhead unit<\/t>/);
+  assert.match(bytes, /<c r="W7"[^>]*><is><t[^>]*>Installation TR count<\/t>/);
+  assert.match(bytes, /<c r="R8"[^>]*><is><t[^>]*>Handling<\/t>/);
+  assert.match(bytes, /<c r="AI8"[^>]*><is><t[^>]*>Site access<\/t>/);
+  assert.match(bytes, /<c r="U8"[^>]*><f>IF\(T8="%",K8\*S8\/100,S8\)<\/f><v>50<\/v>/);
+  assert.match(bytes, /<c r="V8"[^>]*><f>[^<]+\+U8,2\)<\/f><v>1425<\/v>/);
+  assert.match(bytes, /<c r="AM8"[^>]*><f>[^<]+\+AL8,2\)<\/f><v>322.22<\/v>/);
+  assert.match(bytes, /<c r="AN8"[^>]*><f>ROUND\(V8\+AM8,2\)<\/f><v>1747.22<\/v>/);
 });

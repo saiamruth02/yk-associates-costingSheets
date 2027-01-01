@@ -4,6 +4,8 @@ Phase 1 is a local, single-user HVAC cost estimate for customer review. Open [th
 
 ## Development
 
+See [setup.md](setup.md) for step-by-step local setup, including an offline preview and staff login instructions for macOS, Linux, and Windows.
+
 Run `node serve-local.cjs` and open `http://127.0.0.1:4173/` for the main app. It starts at sign-in and needs the Supabase connection settings below. Signed-in users can log out from the header, including while their account is awaiting approval. For offline review, open `review/YK-Estimate.html`. The offline preview starts with a fictional project and starter materials. Use New project for a blank estimate.
 
 - Run `node --test tests/*.cjs` for pricing and export tests.
