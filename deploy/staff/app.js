@@ -39,7 +39,7 @@
       isChargeList(row.materialCharges) && isChargeList(row.installationCharges);
     const isFieldNames = value => value == null || (typeof value === "object" && !Array.isArray(value) &&
       Object.values(value).every(isText));
-    const isProject = project => project && isText(project.name) && isFieldNames(project.costFieldNames) &&
+    const isProject = project => project && isText(project.name) && isAmount(project.overhead) && isFieldNames(project.costFieldNames) &&
       Array.isArray(project.rows) && project.rows.every(isRow);
     const isMaterial = material => material && isText(material.name) &&
       Array.isArray(material.specifications) && material.specifications.every(isText);
@@ -77,6 +77,7 @@
   }
   const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
   const results = p => p.rows.map(r => calculate(r, p.method));
+  const projectPrice = (project, list = results(project)) => Costing.projectTotals(list, project.overhead ?? "");
   const cloudLabels = {saved:"Saved online", pending:"Saving changes…", error:"Changes not saved", conflict:"Workspace changed elsewhere"};
   const status = () => hosted ? icon(cloudStatus === "saved" ? "saved" : "info",17) + cloudLabels[cloudStatus] :
     storageOK ? icon("saved", 17) + "Saved locally" : icon("info") + "Storage unavailable";
@@ -145,7 +146,7 @@
       ${projects.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
         <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
-        <b>${money(totals(results(p))?.selling)}</b>${icon("right")}</button>
+        <b>${money(projectPrice(p).selling)}</b>${icon("right")}</button>
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div>`).join("") ||
       '<div class="empty">Create a project to start your first cost estimate.</div>'}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
@@ -212,9 +213,11 @@
       }
     }
     const list = results(p);
-    if (!totals(list)) return notify("Project total exceeds the supported range.");
+    const price = projectPrice(p,list);
+    if (price.error) return notify(price.error);
+    if (!price.base) return notify("Project total exceeds the supported range.");
     try {
-      const url = URL.createObjectURL(EstimateExcel.build(p,list,totals(list),logo));
+      const url = URL.createObjectURL(EstimateExcel.build(p,list,price.base,logo));
       const a = document.createElement("a");
       a.href = url;
       a.download = p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx";
@@ -236,12 +239,17 @@
   const activeGroup = rows => groupItems(rows).find(group => group.includes(selected)) || [];
   const groupTotal = (list, indexes) => totals(indexes.map(index => list[index]))?.selling;
   const costHead = (title, symbol, theme = "") => `<div class="section-title"><span class="tile ${theme}">${icon(symbol,19)}</span><h2>${title}</h2></div>`;
-  function summary(total) {
-    return `<section class="estimate-summary" aria-label="Project totals">
-      <dl><div class="summary-material"><dt>Project material total</dt><dd data-sum="material">${money(total?.material)}</dd></div>
-      <div class="summary-installation"><dt>Project installation total</dt><dd data-sum="installation">${money(total?.installation)}</dd></div>
-      <div class="summary-selling"><dt>Project selling price</dt><dd data-sum="selling">${money(total?.selling)}</dd></div></dl>
-      <p id="error" role="status"></p></section>`;
+  function summary(project) {
+    return `<aside class="panel estimate-summary" aria-labelledby="project-totals-heading">
+      <h2 id="project-totals-heading">Project totals</h2>
+      <dl><div class="summary-material"><dt>Project material total</dt><dd data-sum="material"></dd></div>
+      <div class="summary-installation"><dt>Project installation total</dt><dd data-sum="installation"></dd></div></dl>
+      <label class="field" for="project-overhead">Project Overhead (%)
+        <input id="project-overhead" data-project-key="overhead" inputmode="decimal" placeholder="0" value="${esc(project.overhead ?? "")}" aria-describedby="overhead-error">
+      </label>
+      <p id="overhead-error" class="field-error" role="status"></p>
+      <dl><div class="summary-selling"><dt>Project selling price</dt><dd data-sum="selling" aria-live="polite"></dd></div></dl>
+      <p id="error" role="status"></p></aside>`;
   }
   function costField(row, key, result, section, custom) {
     const error = result.errors[key];
@@ -343,7 +351,7 @@
       <span>${esc(variantName(rows[index],order))}</span><b>${money(list[index].selling)}</b></button>`).join("")}</div>`;
   }
   function estimateView(project) {
-    const list = results(project), total = totals(list), groups = groupItems(project.rows);
+    const list = results(project), groups = groupItems(project.rows);
     const group = groups.find(indexes => indexes.includes(selected)) || [];
     const row = project.rows[selected], result = list[selected];
     const itemList = groups.map(indexes => {
@@ -356,6 +364,7 @@
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
       <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
       </div>
+      <div class="project-workspace"><div class="project-workspace-main">
       ${projectHeader(project)}
       <div class="estimate-layout${row ? "" : " empty-estimate"}">
       ${row ? `<aside class="panel item-rail" aria-label="Estimate items"><div class="rail-heading"><h2>Items <span class="count">${groups.length}</span></h2></div>
@@ -381,7 +390,7 @@
           <label id="remarks-label" for="item-remarks">Item remarks</label>
           <textarea id="item-remarks" rows="2" placeholder="e.g. Confirm delivery date">\n${esc(Costing.remarksFor(row))}</textarea>
         </section>` : `<section class="panel empty"><span class="tile">${icon("box",24)}</span><h2>Add your first item</h2><p>Select a material from your library to start costing.</p>${button("add","Add item","plus","primary")}</section>`}
-      ${summary(total)}</div></div>`;
+      </div></div></div>${summary(project)}</div>`;
   }
 
   function catalogList() {
@@ -418,7 +427,7 @@
   }
 
   function summaryView(project) {
-    const list = results(project), total = totals(list);
+    const list = results(project), price = projectPrice(project,list), total = price.base;
     const margin = (row,key) => {
       const raw = row[key] ?? "";
       return raw === "" ? "—" : isRate(key,row) ? esc(raw) + "%" : "₹" + esc(raw);
@@ -439,9 +448,11 @@
           <th scope="col">UOM</th><th scope="col">Qty</th><th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
           <th scope="col">Installation cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal installation</th><th scope="col">Total selling price</th></tr></thead>
         <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="7">Project total</th><td>${money(total?.material)}</td>
-          <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
+          <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr>
+        ${total && Number(numberText(project.overhead ?? "")) > 0 && !price.error ? `<tr><th scope="row" colspan="11">Project Overhead (${esc(project.overhead)}%)</th><td>${money(price.overhead)}</td></tr>
+          <tr><th scope="row" colspan="11">Project selling price</th><td>${money(price.selling)}</td></tr>` : ""}</tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
-        ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
+        ${price.error || !total ? `<p class="summary-error" role="status">${esc(price.error || "Check invalid amounts in the estimate to calculate totals.")}</p>` : ""}`
       : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p></section>`}`;
   }
 
@@ -707,8 +718,14 @@
   }
   const focusField = (key, options) => $(`[data-key="${key}"]`)?.focus(options);
   function updateEstimate() {
-    const project = current(), row = project.rows[selected], list = results(project), total = totals(list);
-    document.querySelectorAll("[data-sum]").forEach(el => { el.textContent = money(total?.[el.getAttribute("data-sum")]); });
+    const project = current(), row = project.rows[selected], list = results(project), price = projectPrice(project,list);
+    const total = price.base;
+    document.querySelectorAll("[data-sum]").forEach(el => {
+      const key = el.dataset.sum;
+      el.textContent = money(key === "selling" ? price.selling : total?.[key]);
+    });
+    $("#project-overhead").setAttribute("aria-invalid", String(!!price.error));
+    $("#overhead-error").textContent = price.error;
     document.querySelectorAll("[data-result]").forEach(el => { el.textContent = money(list[selected]?.[el.getAttribute("data-result")]); });
     document.querySelectorAll("[data-amount]").forEach(el => { el.textContent = money(list[selected]?.amounts[el.dataset.amount]); });
     const group = activeGroup(project.rows);
@@ -1132,6 +1149,7 @@
       if (input.dataset.projectKey === "name") return;
       current()[input.dataset.projectKey] = input.value;
       save();
+      if (input.dataset.projectKey === "overhead") updateEstimate();
       return;
     }
     const key = input.dataset.key;

@@ -268,8 +268,23 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .item-total { padding: 12px 20px; background: linear-gradient(120deg,#f0f5ff,#e9f0ff); border-top: 1px solid #d1def8; border-radius: 0 0 16px 16px; color: var(--navy); flex-wrap: wrap; }
 .item-total b { font-size: 19px; }
 .group-total { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-top: 8px; border-top: 1px solid #cad8f4; }
-.estimate-summary dl { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
-.estimate-summary dl > div { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--card-shadow); }
+.project-workspace { display: grid; align-items: start; gap: 10px; }
+.project-workspace-main { min-width: 0; }
+.estimate-summary { min-width: 0; display: grid; gap: 8px; padding: 10px; }
+.estimate-summary dl { display: grid; gap: 6px; }
+.estimate-summary dl > div { min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; }
+.estimate-summary .field > input { margin-top: 3px; }
+@media (min-width: 1100px) {
+  .project-workspace { grid-template-columns: minmax(0, 1fr) 208px; }
+  .estimate-summary { position: sticky; top: 72px; }
+}
+@media (min-width: 611px) and (max-width: 1099px) {
+  .estimate-summary { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); align-items: start; }
+  .estimate-summary h2, .estimate-summary p { grid-column: 1 / -1; }
+  .estimate-summary dl:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .estimate-summary .field { grid-column: 2; grid-row: 2; }
+  .estimate-summary dl:last-of-type { grid-column: 3; grid-row: 2; }
+}
 .summary-material { color: #204991; background: #eaf1ff; }
 .summary-installation { color: #952448; background: #fff0f3; }
 .summary-selling { color: #14634e; background: #e7f6ef; }
@@ -306,6 +321,7 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .summary-table tfoot td:nth-child(3) { background: #ffe1e8; }
 .summary-table tfoot td:nth-child(4) { background: #d9f0e5; }
 .summary-table tfoot th, .summary-table tfoot td { border-bottom: 0; }
+.summary-table tfoot tr + tr td:last-child { background: #d9f0e5; }
 .summary-table, .summary-table th, .summary-table td, .summary-heading > div:first-child, .summary-heading > div:first-child *, .summary-caption, .summary-error { color: #000; }
 .summary-heading { color: #000; }
 .summary-empty, .summary-empty * { color: #000; }
@@ -471,8 +487,7 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .picker { position: static; }
   .picker-toggle { min-height: 44px; padding-inline: 6px; gap: 3px; font-size: 12px; }
   .choices button { min-height: 44px; font-size: 14px; }
-  .estimate-summary dl { grid-template-columns: 1fr 1fr; }
-  .estimate-summary dl > :last-child { grid-column: 1 / -1; }
+  .estimate-summary dl:first-of-type { grid-template-columns: 1fr 1fr; }
   .input-shell input, .project-detail-card .field > input { font-size: 16px; }
   .catalog-toolbar .search-box input { font-size: 16px; }
   .search-box { max-width: none; }
@@ -666,6 +681,19 @@ globalThis.Costing = (() => {
     return {material, installation, selling: material + installation};
   }
 
+  function projectTotals(results, rawOverhead = "") {
+    const base = totals(results);
+    const error = validate(rawOverhead, true);
+    if (!base || error) return {base, selling: null, overhead: null, error};
+    const basisPoints = Math.round(Number(numberText(rawOverhead)) * 100);
+    const overhead = Number((BigInt(base.selling) * BigInt(basisPoints) + 5000n) / 10000n);
+    const selling = base.selling + overhead;
+    if (!Number.isSafeInteger(selling)) {
+      return {base, selling: null, overhead: null, error: "Project selling price exceeds the supported range."};
+    }
+    return {base, selling, overhead, error: ""};
+  }
+
   function demo() {
     const rows = [
       ["VRF Outdoor Unit", 185000, 5, 2, 15, 12000, 3500, 4500, 12],
@@ -682,7 +710,7 @@ globalThis.Costing = (() => {
     rows[4].materialRate = "2000";
     return {name: "Meridian Business Park", sample: true, method: "markup", rows, updated: Date.now()};
   }
-  return {keys, materialKeys, installationKeys, fieldNames, fieldName, isUnitPrice, isRate, calculate, totals, blank, demo, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey, remarksFor};
+  return {keys, materialKeys, installationKeys, fieldNames, fieldName, isUnitPrice, isRate, calculate, totals, projectTotals, blank, demo, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey, remarksFor};
 })();
 if (typeof module !== "undefined") module.exports = globalThis.Costing;
 
@@ -917,8 +945,22 @@ globalThis.EstimateExcel = (() => {
 
     const sum = (column,amount) =>
       num(column+totalRow,amount/100,cellStyle.totalCost,`ROUND(SUM(${column}${firstItem}:${column}${totalRow-1}),2)`);
-    rows.push(row(totalRow,str("A"+totalRow,"Grand total",cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
+    const overheadPercent = Number(pricing.numberText(project.overhead ?? ""));
+    const subtotalLabel = overheadPercent > 0 ? "Total before overhead" : "Grand total";
+    rows.push(row(totalRow,str("A"+totalRow,subtotalLabel,cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
       sum(material.totalColumn,total.material)+sum(installation.totalColumn,total.installation)+sum(combinedColumn,total.selling),30));
+    if (overheadPercent > 0) {
+      const price = pricing.projectTotals(results, project.overhead);
+      const overheadRow = totalRow + 1;
+      const sellingRow = totalRow + 2;
+      const subtotalCell = combinedColumn + totalRow;
+      const overheadCell = combinedColumn + overheadRow;
+      rows.push(row(overheadRow,str("A"+overheadRow,"Project Overhead (%)",cellStyle.totalLabel)+
+        num("B"+overheadRow,overheadPercent,cellStyle.number)+
+        num(overheadCell,price.overhead/100,cellStyle.totalCost,`ROUND(${subtotalCell}*B${overheadRow}/100,2)`)));
+      rows.push(row(sellingRow,str("A"+sellingRow,"Project selling price",cellStyle.totalLabel)+
+        num(combinedColumn+sellingRow,price.selling/100,cellStyle.totalCost,`ROUND(${subtotalCell}+${overheadCell},2)`)));
+    }
 
     const lastItem = totalRow - 1;
     const unitColumns = sections.flatMap(({charges,margin,custom}) =>
@@ -1039,7 +1081,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       isChargeList(row.materialCharges) && isChargeList(row.installationCharges);
     const isFieldNames = value => value == null || (typeof value === "object" && !Array.isArray(value) &&
       Object.values(value).every(isText));
-    const isProject = project => project && isText(project.name) && isFieldNames(project.costFieldNames) &&
+    const isProject = project => project && isText(project.name) && isAmount(project.overhead) && isFieldNames(project.costFieldNames) &&
       Array.isArray(project.rows) && project.rows.every(isRow);
     const isMaterial = material => material && isText(material.name) &&
       Array.isArray(material.specifications) && material.specifications.every(isText);
@@ -1077,6 +1119,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   }
   const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
   const results = p => p.rows.map(r => calculate(r, p.method));
+  const projectPrice = (project, list = results(project)) => Costing.projectTotals(list, project.overhead ?? "");
   const cloudLabels = {saved:"Saved online", pending:"Saving changes…", error:"Changes not saved", conflict:"Workspace changed elsewhere"};
   const status = () => hosted ? icon(cloudStatus === "saved" ? "saved" : "info",17) + cloudLabels[cloudStatus] :
     storageOK ? icon("saved", 17) + "Saved locally" : icon("info") + "Storage unavailable";
@@ -1145,7 +1188,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       ${projects.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
         <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
-        <b>${money(totals(results(p))?.selling)}</b>${icon("right")}</button>
+        <b>${money(projectPrice(p).selling)}</b>${icon("right")}</button>
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div>`).join("") ||
       '<div class="empty">Create a project to start your first cost estimate.</div>'}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
@@ -1212,9 +1255,11 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       }
     }
     const list = results(p);
-    if (!totals(list)) return notify("Project total exceeds the supported range.");
+    const price = projectPrice(p,list);
+    if (price.error) return notify(price.error);
+    if (!price.base) return notify("Project total exceeds the supported range.");
     try {
-      const url = URL.createObjectURL(EstimateExcel.build(p,list,totals(list),logo));
+      const url = URL.createObjectURL(EstimateExcel.build(p,list,price.base,logo));
       const a = document.createElement("a");
       a.href = url;
       a.download = p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx";
@@ -1236,12 +1281,17 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   const activeGroup = rows => groupItems(rows).find(group => group.includes(selected)) || [];
   const groupTotal = (list, indexes) => totals(indexes.map(index => list[index]))?.selling;
   const costHead = (title, symbol, theme = "") => `<div class="section-title"><span class="tile ${theme}">${icon(symbol,19)}</span><h2>${title}</h2></div>`;
-  function summary(total) {
-    return `<section class="estimate-summary" aria-label="Project totals">
-      <dl><div class="summary-material"><dt>Project material total</dt><dd data-sum="material">${money(total?.material)}</dd></div>
-      <div class="summary-installation"><dt>Project installation total</dt><dd data-sum="installation">${money(total?.installation)}</dd></div>
-      <div class="summary-selling"><dt>Project selling price</dt><dd data-sum="selling">${money(total?.selling)}</dd></div></dl>
-      <p id="error" role="status"></p></section>`;
+  function summary(project) {
+    return `<aside class="panel estimate-summary" aria-labelledby="project-totals-heading">
+      <h2 id="project-totals-heading">Project totals</h2>
+      <dl><div class="summary-material"><dt>Project material total</dt><dd data-sum="material"></dd></div>
+      <div class="summary-installation"><dt>Project installation total</dt><dd data-sum="installation"></dd></div></dl>
+      <label class="field" for="project-overhead">Project Overhead (%)
+        <input id="project-overhead" data-project-key="overhead" inputmode="decimal" placeholder="0" value="${esc(project.overhead ?? "")}" aria-describedby="overhead-error">
+      </label>
+      <p id="overhead-error" class="field-error" role="status"></p>
+      <dl><div class="summary-selling"><dt>Project selling price</dt><dd data-sum="selling" aria-live="polite"></dd></div></dl>
+      <p id="error" role="status"></p></aside>`;
   }
   function costField(row, key, result, section, custom) {
     const error = result.errors[key];
@@ -1343,7 +1393,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       <span>${esc(variantName(rows[index],order))}</span><b>${money(list[index].selling)}</b></button>`).join("")}</div>`;
   }
   function estimateView(project) {
-    const list = results(project), total = totals(list), groups = groupItems(project.rows);
+    const list = results(project), groups = groupItems(project.rows);
     const group = groups.find(indexes => indexes.includes(selected)) || [];
     const row = project.rows[selected], result = list[selected];
     const itemList = groups.map(indexes => {
@@ -1356,6 +1406,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
       <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
       </div>
+      <div class="project-workspace"><div class="project-workspace-main">
       ${projectHeader(project)}
       <div class="estimate-layout${row ? "" : " empty-estimate"}">
       ${row ? `<aside class="panel item-rail" aria-label="Estimate items"><div class="rail-heading"><h2>Items <span class="count">${groups.length}</span></h2></div>
@@ -1381,7 +1432,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
           <label id="remarks-label" for="item-remarks">Item remarks</label>
           <textarea id="item-remarks" rows="2" placeholder="e.g. Confirm delivery date">\n${esc(Costing.remarksFor(row))}</textarea>
         </section>` : `<section class="panel empty"><span class="tile">${icon("box",24)}</span><h2>Add your first item</h2><p>Select a material from your library to start costing.</p>${button("add","Add item","plus","primary")}</section>`}
-      ${summary(total)}</div></div>`;
+      </div></div></div>${summary(project)}</div>`;
   }
 
   function catalogList() {
@@ -1418,7 +1469,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   }
 
   function summaryView(project) {
-    const list = results(project), total = totals(list);
+    const list = results(project), price = projectPrice(project,list), total = price.base;
     const margin = (row,key) => {
       const raw = row[key] ?? "";
       return raw === "" ? "—" : isRate(key,row) ? esc(raw) + "%" : "₹" + esc(raw);
@@ -1439,9 +1490,11 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
           <th scope="col">UOM</th><th scope="col">Qty</th><th scope="col">Material cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal materials</th>
           <th scope="col">Installation cost</th><th scope="col">Margin % / ₹</th><th scope="col">Subtotal installation</th><th scope="col">Total selling price</th></tr></thead>
         <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="7">Project total</th><td>${money(total?.material)}</td>
-          <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr></tfoot></table></div>
+          <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr>
+        ${total && Number(numberText(project.overhead ?? "")) > 0 && !price.error ? `<tr><th scope="row" colspan="11">Project Overhead (${esc(project.overhead)}%)</th><td>${money(price.overhead)}</td></tr>
+          <tr><th scope="row" colspan="11">Project selling price</th><td>${money(price.selling)}</td></tr>` : ""}</tfoot></table></div>
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
-        ${total ? "" : '<p class="summary-error" role="status">Check invalid amounts in the estimate to calculate totals.</p>'}`
+        ${price.error || !total ? `<p class="summary-error" role="status">${esc(price.error || "Check invalid amounts in the estimate to calculate totals.")}</p>` : ""}`
       : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p></section>`}`;
   }
 
@@ -1707,8 +1760,14 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   }
   const focusField = (key, options) => $(`[data-key="${key}"]`)?.focus(options);
   function updateEstimate() {
-    const project = current(), row = project.rows[selected], list = results(project), total = totals(list);
-    document.querySelectorAll("[data-sum]").forEach(el => { el.textContent = money(total?.[el.getAttribute("data-sum")]); });
+    const project = current(), row = project.rows[selected], list = results(project), price = projectPrice(project,list);
+    const total = price.base;
+    document.querySelectorAll("[data-sum]").forEach(el => {
+      const key = el.dataset.sum;
+      el.textContent = money(key === "selling" ? price.selling : total?.[key]);
+    });
+    $("#project-overhead").setAttribute("aria-invalid", String(!!price.error));
+    $("#overhead-error").textContent = price.error;
     document.querySelectorAll("[data-result]").forEach(el => { el.textContent = money(list[selected]?.[el.getAttribute("data-result")]); });
     document.querySelectorAll("[data-amount]").forEach(el => { el.textContent = money(list[selected]?.amounts[el.dataset.amount]); });
     const group = activeGroup(project.rows);
@@ -2132,6 +2191,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       if (input.dataset.projectKey === "name") return;
       current()[input.dataset.projectKey] = input.value;
       save();
+      if (input.dataset.projectKey === "overhead") updateEstimate();
       return;
     }
     const key = input.dataset.key;

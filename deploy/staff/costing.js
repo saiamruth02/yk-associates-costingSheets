@@ -126,6 +126,19 @@ globalThis.Costing = (() => {
     return {material, installation, selling: material + installation};
   }
 
+  function projectTotals(results, rawOverhead = "") {
+    const base = totals(results);
+    const error = validate(rawOverhead, true);
+    if (!base || error) return {base, selling: null, overhead: null, error};
+    const basisPoints = Math.round(Number(numberText(rawOverhead)) * 100);
+    const overhead = Number((BigInt(base.selling) * BigInt(basisPoints) + 5000n) / 10000n);
+    const selling = base.selling + overhead;
+    if (!Number.isSafeInteger(selling)) {
+      return {base, selling: null, overhead: null, error: "Project selling price exceeds the supported range."};
+    }
+    return {base, selling, overhead, error: ""};
+  }
+
   function demo() {
     const rows = [
       ["VRF Outdoor Unit", 185000, 5, 2, 15, 12000, 3500, 4500, 12],
@@ -142,6 +155,6 @@ globalThis.Costing = (() => {
     rows[4].materialRate = "2000";
     return {name: "Meridian Business Park", sample: true, method: "markup", rows, updated: Date.now()};
   }
-  return {keys, materialKeys, installationKeys, fieldNames, fieldName, isUnitPrice, isRate, calculate, totals, blank, demo, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey, remarksFor};
+  return {keys, materialKeys, installationKeys, fieldNames, fieldName, isUnitPrice, isRate, calculate, totals, projectTotals, blank, demo, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey, remarksFor};
 })();
 if (typeof module !== "undefined") module.exports = globalThis.Costing;

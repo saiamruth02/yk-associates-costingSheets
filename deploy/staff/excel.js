@@ -176,8 +176,22 @@ globalThis.EstimateExcel = (() => {
 
     const sum = (column,amount) =>
       num(column+totalRow,amount/100,cellStyle.totalCost,`ROUND(SUM(${column}${firstItem}:${column}${totalRow-1}),2)`);
-    rows.push(row(totalRow,str("A"+totalRow,"Grand total",cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
+    const overheadPercent = Number(pricing.numberText(project.overhead ?? ""));
+    const subtotalLabel = overheadPercent > 0 ? "Total before overhead" : "Grand total";
+    rows.push(row(totalRow,str("A"+totalRow,subtotalLabel,cellStyle.totalLabel)+str("B"+totalRow,"",cellStyle.totalLabel)+
       sum(material.totalColumn,total.material)+sum(installation.totalColumn,total.installation)+sum(combinedColumn,total.selling),30));
+    if (overheadPercent > 0) {
+      const price = pricing.projectTotals(results, project.overhead);
+      const overheadRow = totalRow + 1;
+      const sellingRow = totalRow + 2;
+      const subtotalCell = combinedColumn + totalRow;
+      const overheadCell = combinedColumn + overheadRow;
+      rows.push(row(overheadRow,str("A"+overheadRow,"Project Overhead (%)",cellStyle.totalLabel)+
+        num("B"+overheadRow,overheadPercent,cellStyle.number)+
+        num(overheadCell,price.overhead/100,cellStyle.totalCost,`ROUND(${subtotalCell}*B${overheadRow}/100,2)`)));
+      rows.push(row(sellingRow,str("A"+sellingRow,"Project selling price",cellStyle.totalLabel)+
+        num(combinedColumn+sellingRow,price.selling/100,cellStyle.totalCost,`ROUND(${subtotalCell}+${overheadCell},2)`)));
+    }
 
     const lastItem = totalRow - 1;
     const unitColumns = sections.flatMap(({charges,margin,custom}) =>
