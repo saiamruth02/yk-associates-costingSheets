@@ -185,10 +185,15 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-@container (max-width: 390px) {
-  .pricing-heading, .field.price-field { grid-template-columns: minmax(0,.82fr) minmax(96px,.9fr) minmax(0,1.25fr); column-gap: 6px; }
-  .price-field > label, .price-field .field-error { grid-column: 1 / -1; }
-  .rate-field .input-shell { grid-column: 1 / span 2; }
+@container (max-width: 480px) {
+  .pricing-heading, .field.price-field { grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; }
+  .pricing-heading span { grid-column: 2; }
+  .price-field > label { grid-column: 1; grid-row: 1; }
+  .price-field > .calculated-cost { grid-column: 2; grid-row: 1; min-width: 0; max-width: 150px; }
+  .price-field > .input-shell { grid-column: 1; grid-row: 2; max-width: 180px; }
+  .price-field > .margin-toggle { grid-column: 2; grid-row: 2; justify-self: end; }
+  .price-field > .field-error { grid-column: 1 / -1; grid-row: 3; }
+  .rate-field > .input-shell { grid-column: 1; grid-row: 2; max-width: 180px; }
 }
 .margin-toggle {
   position: relative;
@@ -653,21 +658,37 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .app-sidebar .brand { gap: 7px; font-size: 16px; }
   html:not([data-staff]) .sidebar-collapse, .staff-ready .sidebar-collapse { display: flex; width: 32px; }
   .app-sidebar .account {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
     margin: auto 0 0;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
     border-top: 1px solid var(--line);
     padding-top: 10px;
   }
-  .app-sidebar .storage-label { flex-basis: 100%; padding-inline: 3px; }
+  .app-sidebar .storage-label { grid-column: 1 / -1; padding: 0 30px 0 3px; white-space: nowrap; }
   .app-sidebar .avatar { display: none; }
-  .staff-ready .app-sidebar .account .outline { min-height: 36px; padding-inline: 8px; }
+  .app-sidebar .account [data-action="help"] { position: absolute; top: 8px; right: 0; width: 28px; height: 28px; }
+  .staff-ready .app-sidebar .account .outline { width: 100%; min-width: 0; min-height: 38px; gap: 5px; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
+  .app-sidebar .sidebar-collapse {
+    position: fixed;
+    z-index: 8;
+    top: 82px;
+    left: calc(var(--sidebar-width) - 14px);
+    width: 28px;
+    height: 34px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 10px;
+    background: linear-gradient(#fff,#eaf1ff);
+    box-shadow: 0 3px 10px #172c5924;
+  }
   .sidebar-collapsed .sidebar-brand-row { flex-direction: column; }
   .sidebar-collapsed .sidebar-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sidebar-collapsed .sidebar-label, .sidebar-collapsed .storage-label { display: none; }
   .sidebar-collapsed #workspace-nav a { justify-content: center; padding-inline: 0; }
   .sidebar-collapsed .project-nav-label + a { margin-top: 4px; }
-  .sidebar-collapsed .app-sidebar .account { flex-direction: column; }
+  .sidebar-collapsed .app-sidebar .account { grid-template-columns: 1fr; }
   .sidebar-collapsed .app-sidebar .account .outline { position: relative; width: 38px; gap: 0; padding-inline: 0; }
   .sidebar-collapsed #approval-count { position: absolute; top: -5px; right: -5px; margin: 0; padding: 0 3px; font-size: 10px; }
   .item-rail, .estimate-summary { top: 16px; }

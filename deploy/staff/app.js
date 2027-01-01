@@ -1503,6 +1503,7 @@
     sidebarCollapse.setAttribute("aria-expanded", String(!collapsed));
     sidebarCollapse.setAttribute("aria-label", label);
     sidebarCollapse.title = label;
+    sidebarCollapse.innerHTML = icon(collapsed ? "right" : "left",16);
   });
   sidebarToggle.addEventListener("click", () => {
     sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));

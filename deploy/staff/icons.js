@@ -7,6 +7,7 @@ globalThis.Art = (() => {
     home: '<path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
     sheet: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2m4 0h2m-8 5h2m4 0h2"/>',
     sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
     summary: '<path d="M4 4v16h16M9 16v-4m5 4V8m5 8v-6"/>',
     logout: '<path d="M12 4H5v16h7m2-12 4 4-4 4m-5-4h9"/>',
     help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14m0 3v.1"/>',
