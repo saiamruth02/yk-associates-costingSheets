@@ -16,12 +16,17 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <header>
+  <header class="app-sidebar">
     <div class="wrap bar">
       <a class="brand" href="#home"><img src="mark.svg" width="38" height="38" alt="">YK Associates</a>
-      <nav aria-label="Main">
-        <a href="#home" data-icon="home">Home</a>
+      <button class="outline sidebar-toggle" type="button" aria-controls="workspace-nav" aria-expanded="false">Menu</button>
+      <nav id="workspace-nav" aria-label="Workspace">
+        <span class="sidebar-label">Workspace</span>
+        <a href="#home" data-icon="home">Dashboard</a>
         <a href="#materials" data-icon="box">Materials</a>
+        <span class="sidebar-label project-nav-label" data-project-nav hidden>Current project</span>
+        <a href="#estimate" data-project-nav data-icon="sheet" hidden>Cost Estimate</a>
+        <a href="#estimate/expenses" data-project-nav data-icon="sheet" hidden>Expense Estimate</a>
         <a href="#estimate/summary" data-project-summary data-icon="sheet" hidden>Summary</a>
       </nav>
       <div class="account"><span class="storage-label">Staff workspace</span>

@@ -5,6 +5,8 @@
   const {keys, materialKeys, installationKeys, isUnitPrice, calculate, totals, isRate, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey} = Costing;
   const $ = selector => document.querySelector(selector);
   const main = $("#screen"), modal = $("dialog"), popup = $("#popup");
+  const sidebarToggle = $(".sidebar-toggle");
+  const workspaceNav = $("#workspace-nav");
   const logoUrl = $("#yk-logo")?.href;
   const workbookLogo = logoUrl ? fetch(logoUrl).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null) : null;
   const hosted = document.documentElement?.hasAttribute("data-staff");
@@ -68,10 +70,11 @@
     ["22 gauge · 600 × 400 mm", "24 gauge · 400 × 250 mm"], ["19 mm · closed cell"], ["300 × 300 mm · 4-way"]
   ];
   state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
-  const projectRoutes = {estimate:"#estimate", summary:"#estimate/summary"};
+  const projectRoutes = {estimate:"#estimate", expenses:"#estimate/expenses", summary:"#estimate/summary"};
   function page() {
     if (location.hash === "#materials") return "materials";
     if (current() && location.hash === projectRoutes.estimate) return "estimate";
+    if (current() && location.hash === projectRoutes.expenses) return "expenses";
     if (current() && location.hash === projectRoutes.summary) return "summary";
     return "home";
   }
@@ -134,21 +137,27 @@
     return `<button type="button" class="${cls}" data-action="${action}" ${extra}>${symbol ? icon(symbol) : ""}${title}</button>`;
   }
   const small = (action, title, symbol, extra = "") => button(action, "", symbol, "icon-button", `aria-label="${title}" title="${title}" ${extra}`);
-  function heading(title, isSheet) {
-    return `<div class="heading"><div class="inline"><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
-      <div class="actions">${button("new","New project","plus",isSheet ? "outline" : "primary")}
-      ${isSheet ? button("export","Export Excel","download","primary") : ""}</div></div>`;
-  }
   const projectsByRecent = () => state.projects.map((p,i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
+  const projectType = project => project.startView === "expenses" ? "expenses" : "estimate";
+  let dashboardFilter = "all";
   function homeView() {
-    const projects = projectsByRecent();
-    return heading("Home", false) + `<section class="panel"><div class="toolbar"><h2>Projects <span class="count">${projects.length}</span></h2></div>
+    const all = projectsByRecent();
+    const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expense estimates","sliders"]];
+    const matching = type => type === "all" ? all : all.filter(({p}) => projectType(p) === type);
+    const projects = matching(dashboardFilter);
+    return `<div class="heading"><div><h1>Dashboard</h1><span id="status" role="status">${status()}</span></div>
+      <div class="actions">${button("new","New cost project","plus","primary")}${button("newExpense","New expense project","plus","outline")}</div></div>
+      <section class="dashboard-overview" aria-label="Filter projects">
+      ${sections.map(([type,label,symbol]) => `<button type="button" data-action="projectFilter" data-filter="${type}" aria-pressed="${dashboardFilter === type}" class="panel dashboard-card">
+        <span class="tile ${type === "expenses" ? "installation" : "material"}">${icon(symbol,18)}</span><span>${label}</span><strong>${matching(type).length}</strong>
+      </button>`).join("")}
+      </section><section class="panel"><div class="toolbar"><h2>${sections.find(([type]) => type === dashboardFilter)[1]} <span class="count">${projects.length}</span></h2></div>
       ${projects.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
         <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
-        <b>${money(projectPrice(p).selling)}</b>${icon("right")}</button>
+        <b>${projectType(p) === "expenses" ? "Expense estimate" : money(projectPrice(p).selling)}</b>${icon("right")}</button>
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div>`).join("") ||
-      '<div class="empty">Create a project to start your first cost estimate.</div>'}</section>
+      '<div class="empty">No projects in this view yet.</div>'}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
   }
   function navigate(index, destination = "estimate") {
@@ -180,9 +189,9 @@
     };
     modal.showModal();
   }
-  function projectDialog(index) {
+  function projectDialog(index, destination = "estimate") {
     const p = state.projects[index];
-    dialog(p ? "Rename project" : "New project",
+    dialog(p ? "Rename project" : destination === "expenses" ? "New expense project" : "New cost project",
       `<label class="field">Project name<input name="name" autocomplete="off" maxlength="80" required autofocus pattern=".*\\S.*" placeholder="Enter project name" value="${esc(p?.name || "")}"></label>`,
       p ? "Save name" : "Create project", data => {
         const name = data.get("name").trim();
@@ -194,9 +203,9 @@
           save(false);
           render();
         } else {
-          state.projects.push({name, rows:[], method:"markup", updated:Date.now()});
-          focusNewItem = true;
-          navigate(state.projects.length-1);
+          state.projects.push({name, startView:destination, rows:[], method:"markup", updated:Date.now()});
+          focusNewItem = destination === "estimate";
+          navigate(state.projects.length-1,destination);
         }
       });
   }
@@ -424,6 +433,13 @@
         <div class="search-box">${icon("search",16)}<input id="project-search" type="search" aria-label="Search projects by name" placeholder="Search projects" value="${esc(projectQuery)}"></div></div>
         <div id="project-overview-list" class="materials-list project-overview-list">${projectOverviewList()}</div>
       </section></div>`;
+  }
+
+  function expensesView(project) {
+    return `<div class="breadcrumb"><a href="#home">Back to projects</a></div>
+      <div class="heading"><div><h1>Expense Estimate</h1><p>${esc(project.name)}</p></div>
+      <div class="actions">${button("switch","Switch project","down","outline")}</div></div>
+      <section class="panel empty"><h2>Expense Estimate</h2><p>Expense details will appear here.</p></section>`;
   }
 
   function summaryView(project) {
@@ -695,6 +711,7 @@
 
   function render() {
     closeMenu();
+    sidebarToggle.setAttribute("aria-expanded","false");
     if (hosted) {
       const ready = staffPage === "workspace";
       document.documentElement.classList.toggle("staff-ready",ready);
@@ -705,11 +722,12 @@
       if (!ready) return renderStaffGate();
     }
     const view = page();
-    $("[data-project-summary]").hidden = view !== "estimate" && view !== "summary";
+    const projectOpen = Object.hasOwn(projectRoutes,view);
+    document.querySelectorAll("[data-project-nav], [data-project-summary]").forEach(link => { link.hidden = !projectOpen; });
     const activeHref = projectRoutes[view] ?? "#" + view;
-    document.querySelectorAll("nav a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-    document.title = (view === "estimate" ? "Cost Estimate" : view === "home" ? "Home" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
-    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "home" ? homeView() : view === "summary" ? summaryView(current()) : catalogView();
+    workspaceNav.querySelectorAll("a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
+    document.title = (view === "estimate" ? "Cost Estimate" : view === "expenses" ? "Expense Estimate" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expenses" ? expensesView(current()) : view === "home" ? homeView() : view === "summary" ? summaryView(current()) : catalogView();
     if (view === "estimate") updateEstimate();
     if (focusNewItem) {
       focusNewItem = false;
@@ -990,9 +1008,11 @@
           <p>Type a measuring unit and enter its quantity and rate. Add a material detail to cost another size or gauge under the same item.</p>
           <p>${hosted ? "Projects are saved to the shared workspace." : "Projects are saved in this browser."} Excel exports are separate copies.</p>`);
         break;
-      case "new": projectDialog(-1); break;
+      case "projectFilter": dashboardFilter = target.dataset.filter; render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
+      case "newExpense": projectDialog(-1,"expenses"); break;
+      case "new": projectDialog(-1,page() === "expenses" ? "expenses" : "estimate"); break;
       case "rename": projectDialog(id); break;
-      case "open": navigate(id,page() === "summary" ? "summary" : "estimate"); break;
+      case "open": navigate(id,["summary","expenses","estimate"].includes(page()) ? page() : projectType(state.projects[id])); break;
       case "switch":
         menu(target,state.projects.map((project,i) => button("open",esc(project.name),state.active === i ? "check" : "folder","",`data-id="${i}"`)).join("") + button("new","New project","plus","text-button"));
         break;
@@ -1235,6 +1255,19 @@
   });
   document.addEventListener("focusin",e => { if (!popup.hidden && !popup.contains(e.target)) closeMenu(); });
   window.addEventListener("resize",closeMenu);
+  sidebarToggle.addEventListener("click", () => {
+    sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));
+  });
+  workspaceNav.addEventListener("click", event => {
+    if (!event.target.closest("a") || sidebarToggle.getAttribute("aria-expanded") !== "true") return;
+    sidebarToggle.setAttribute("aria-expanded","false");
+    sidebarToggle.focus();
+  });
+  $(".app-sidebar").addEventListener("keydown", event => {
+    if (event.key !== "Escape" || sidebarToggle.getAttribute("aria-expanded") !== "true") return;
+    sidebarToggle.setAttribute("aria-expanded","false");
+    sidebarToggle.focus();
+  });
   window.addEventListener("hashchange",render);
   window.addEventListener("storage",e => {
     if (hosted || (e.key !== storeKey && e.key !== null) || storagePaused || !storageOK) return;
