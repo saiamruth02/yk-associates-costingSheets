@@ -43,6 +43,7 @@
     const isFieldNames = value => value == null || (typeof value === "object" && !Array.isArray(value) &&
       Object.values(value).every(isText));
     const isProject = project => project && isText(project.name) && isAmount(project.overhead) && isFieldNames(project.costFieldNames) &&
+      (project.expensesEnabled == null || typeof project.expensesEnabled === "boolean") &&
       Array.isArray(project.rows) && project.rows.every(isRow);
     const isMaterial = material => material && isText(material.name) &&
       Array.isArray(material.specifications) && material.specifications.every(isText);
@@ -78,7 +79,7 @@
     const route = location.hash.slice(1);
     if (Object.hasOwn(estimateLists,route)) return route;
     if (current() && location.hash === projectRoutes.estimate) return "estimate";
-    if (current() && location.hash === projectRoutes.expenses) return "expenses";
+    if (current() && location.hash === projectRoutes.expenses) return hasExpenses(current()) ? "expenses" : "expense-projects";
     if (current() && location.hash === projectRoutes.summary) return "summary";
     return "home";
   }
@@ -143,18 +144,21 @@
   const small = (action, title, symbol, extra = "") => button(action, "", symbol, "icon-button", `aria-label="${title}" title="${title}" ${extra}`);
   const projectsByRecent = () => state.projects.map((p,i) => ({p,i})).sort((a,b) => b.p.updated-a.p.updated);
   const projectType = project => project.startView === "expenses" ? "expenses" : "estimate";
+  const hasExpenses = project => projectType(project) === "expenses" || project.expensesEnabled === true;
+  const expenseAction = (project,index) => button("addToExpenses",hasExpenses(project) ? "Open Expenses" : "Add to Expenses",hasExpenses(project) ? "right" : "plus","outline expense-project-action",`data-id="${index}"`);
   let dashboardFilter = "all";
+  let focusExpensesHeading = false;
   function homeView(view) {
     const all = projectsByRecent();
-    const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expense estimates","sliders"]];
-    const matching = type => type === "all" ? all : all.filter(({p}) => projectType(p) === type);
+    const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expenses","rupee"]];
+    const matching = type => type === "all" ? all : all.filter(({p}) => type === "expenses" ? hasExpenses(p) : projectType(p) === "estimate");
     const type = estimateLists[view];
     const filter = type ?? dashboardFilter;
     const projects = matching(filter);
-    const title = type === "expenses" ? "Expense Estimate" : type === "estimate" ? "Cost Estimate" : "Dashboard";
+    const title = type === "expenses" ? "Expenses" : type === "estimate" ? "Cost Estimate" : "Dashboard";
     const newCost = button("new","New cost project","plus","primary");
     const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
-    const actions = type === "expenses" ? newExpense : type === "estimate" ? newCost : newCost + newExpense;
+    const actions = type === "expenses" ? newExpense + button("linkExpense","Add from Cost Estimate","plus","outline") : type === "estimate" ? newCost : newCost + newExpense;
     return `<div class="heading"><div><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
       <div class="actions">${actions}</div></div>
       ${type ? "" : `<section class="dashboard-overview" aria-label="Filter projects">
@@ -163,11 +167,12 @@
       </button>`).join("")}
       </section>`}<section class="panel"><div class="toolbar"><h2>${type ? "Projects" : sections.find(([name]) => name === filter)[1]} <span class="count">${projects.length}</span></h2></div>
       ${projects.map(({p,i}) => `<div class="project">
-      <button class="open" data-action="open" data-id="${i}"><span class="tile">${icon("folder",22)}</span>
-        <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"} · ${new Date(p.updated).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small></span>
-        <b>${projectType(p) === "expenses" ? "Expense estimate" : money(projectPrice(p).selling)}</b>${icon("right")}</button>
-      ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div>`).join("") ||
-      '<div class="empty">No projects in this view yet.</div>'}</section>
+      <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}><span class="tile">${icon("folder",22)}</span>
+        <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small></span>
+        ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
+      <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
+      ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||
+      `<div class="empty">${type === "expenses" ? "Create an expense project or add one from Cost Estimate." : "No projects in this view yet."}</div>`}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
   }
   function navigate(index, destination = "estimate") {
@@ -176,6 +181,38 @@
     save(false);
     if (location.hash !== projectRoutes[destination]) location.hash = projectRoutes[destination];
     else render();
+  }
+  function openProjectExpenses(index) {
+    const project = state.projects[index];
+    if (!project) return;
+    if (!hasExpenses(project)) {
+      project.expensesEnabled = true;
+      notify("Project added to Expenses.");
+    }
+    focusExpensesHeading = true;
+    navigate(index,"expenses");
+  }
+  function linkExpenseDialog() {
+    const available = projectsByRecent().filter(({p}) => !hasExpenses(p));
+    if (!available.length) {
+      dialog("Add from Cost Estimate","<p>No cost projects are available to add. Create a cost project first or open an existing project in Expenses.</p>");
+      return;
+    }
+    dialog("Add from Cost Estimate",`<label class="field">Cost project
+      <select name="project" class="expense-link-select" required autofocus>
+        <option value="" disabled selected>Select a project</option>
+        ${available.map(({p,i}) => `<option value="${i}">${esc(p.name)}</option>`).join("")}
+      </select></label>`,"Add to Expenses", data => {
+      const raw = data.get("project");
+      const index = typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : -1;
+      const entry = available.find(({i}) => i === index);
+      if (!entry || state.projects[index] !== entry.p) {
+        modal.close();
+        return notify("The project list changed. Open it again to select a project.");
+      }
+      modal.close();
+      openProjectExpenses(index);
+    });
   }
   function closeMenu() {
     popup.hidden = true;
@@ -378,10 +415,10 @@
       return `<button class="item-entry" data-action="selectItem" data-id="${index}" aria-pressed="${indexes.includes(selected)}"><span><strong>${esc(itemName(item))}</strong><small>${esc(indexes.length > 1 ? indexes.length + " material details" : item.specification || "")}</small></span><span class="item-amount">${money(groupTotal(list,indexes))}</span></button>`;
     }).join("");
     return `<div class="project-page-head">
-      <div class="breadcrumb"><a href="#cost-projects">Cost projects</a><a href="#estimate/expenses">Open expense estimate</a></div>
+      <div class="breadcrumb"><a href="#cost-projects">Cost projects</a></div>
       <div class="heading"><div><h1>Cost Estimate</h1>
       <div class="project-meta">${project.sample ? '<span class="sample">Sample project</span>' : ""}<span id="status" role="status">${status()}</span></div></div>
-      <div class="actions">${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
+      <div class="actions">${expenseAction(project,state.active)}${button("switch","Switch project","down","outline")}${button("settings","Calculations","sliders","outline")}${button("export","Export Excel","download","primary")}</div></div>
       </div>
       <div class="project-workspace"><div class="project-workspace-main">
       ${projectHeader(project)}
@@ -446,10 +483,11 @@
   }
 
   function expensesView(project) {
-    return `<div class="breadcrumb"><a href="#expense-projects">Expense projects</a><a href="#estimate">Open cost estimate</a></div>
-      <div class="heading"><div><h1>Expense Estimate</h1><p>${esc(project.name)}</p></div>
-      <div class="actions">${button("switch","Switch project","down","outline")}</div></div>
-      <section class="panel empty"><h2>Expense Estimate</h2><p>Expense details will appear here.</p></section>`;
+    const linked = projectType(project) === "estimate";
+    return `<div class="breadcrumb"><a href="#expense-projects">Expense projects</a></div>
+      <div class="heading"><div><h1 id="expenses-heading" tabindex="-1">Expenses</h1><p>${esc(project.name)}</p><span id="status" role="status">${status()}</span></div>
+      <div class="actions">${linked ? `<a class="outline" href="#estimate">${icon("sheet")}View cost estimate</a>` : ""}${button("switch","Switch project","down","outline")}</div></div>
+      <section class="panel empty expense-empty"><span class="tile installation">${icon("rupee",22)}</span><h2>No expense entries yet</h2><p>${linked ? "This project is linked to Cost Estimate." : "This project is ready for expense tracking."}</p></section>`;
   }
 
   function summaryView(project) {
@@ -736,8 +774,12 @@
     document.querySelectorAll("[data-project-nav], [data-project-summary]").forEach(link => { link.hidden = !projectOpen; });
     const activeHref = view === "estimate" ? "#cost-projects" : view === "expenses" ? "#expense-projects" : projectRoutes[view] ?? "#" + view;
     workspaceNav.querySelectorAll("a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
-    document.title = (activeHref === "#cost-projects" ? "Cost Estimate" : activeHref === "#expense-projects" ? "Expense Estimate" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
+    document.title = (activeHref === "#cost-projects" ? "Cost Estimate" : activeHref === "#expense-projects" ? "Expenses" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
     main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expenses" ? expensesView(current()) : view === "summary" ? summaryView(current()) : view === "materials" ? catalogView() : homeView(view);
+    if (focusExpensesHeading) {
+      focusExpensesHeading = false;
+      $("#expenses-heading")?.focus();
+    }
     if (view === "estimate") updateEstimate();
     if (focusNewItem) {
       focusNewItem = false;
@@ -1020,17 +1062,42 @@
         break;
       case "projectFilter": dashboardFilter = target.dataset.filter; render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
       case "newExpense": projectDialog(-1,"expenses"); break;
+      case "linkExpense": linkExpenseDialog(); break;
+      case "addToExpenses": openProjectExpenses(id); break;
       case "new": projectDialog(-1,page() === "expenses" ? "expenses" : "estimate"); break;
       case "rename": projectDialog(id); break;
-      case "open": navigate(id,["summary","expenses","estimate"].includes(page()) ? page() : projectType(state.projects[id])); break;
-      case "switch":
-        menu(target,state.projects.map((project,i) => button("open",esc(project.name),state.active === i ? "check" : "folder","",`data-id="${i}"`)).join("") + button("new","New project","plus","text-button"));
+      case "open": {
+        const project = state.projects[id];
+        if (project) navigate(id,target.dataset.destination === "expenses" && hasExpenses(project)
+          ? "expenses" : Object.hasOwn(projectRoutes,page()) ? page() : projectType(project));
         break;
-      case "projectMenu":
-        menu(target,button("rename","Rename","edit","",attrs) + button("deleteProject","Delete project","trash","red",attrs));
+      }
+      case "switch": {
+        const view = page();
+        const candidates = projectsByRecent().filter(({p}) => view === "expenses" ? hasExpenses(p) : projectType(p) === "estimate");
+        menu(target,candidates.map(({p,i}) => button("open",esc(p.name),state.active === i ? "check" : "folder","",`data-id="${i}"`)).join("") + button("new","New project","plus","text-button"));
         break;
+      }
+      case "projectMenu": {
+        const project = state.projects[id];
+        const inExpenses = page() === "expense-projects" || page() === "home" && dashboardFilter === "expenses";
+        const remove = inExpenses && project.expensesEnabled && projectType(project) === "estimate"
+          ? button("removeExpenseLink","Remove from Expenses","close","",attrs)
+          : button("deleteProject","Delete project","trash","red",attrs);
+        menu(target,button("rename","Rename","edit","",attrs) + remove);
+        break;
+      }
+      case "removeExpenseLink": {
+        const project = state.projects[id];
+        if (!project?.expensesEnabled || projectType(project) !== "estimate") break;
+        delete project.expensesEnabled;
+        save(false);
+        render();
+        notify("Removed from Expenses. The cost estimate is still available.");
+        break;
+      }
       case "deleteProject":
-        dialog("Delete project?",`<p>Remove <strong>${esc(state.projects[id].name)}</strong> and its items from this browser?</p>`,"Delete project",() => {
+        dialog("Delete project?",`<p>Remove <strong>${esc(state.projects[id].name)}</strong> and its items from ${state.projects[id].expensesEnabled ? "both Cost Estimate and Expenses" : "the workspace"}?</p>`,"Delete project",() => {
           modal.close();
           state.projects.splice(id,1);
           if (id <= state.active) state.active = Math.max(0,state.active-1);

@@ -367,6 +367,15 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .catalog-entry, .project { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 12px; border-top: 1px solid var(--line); text-align: left; }
 .catalog-entry:hover, .project:hover { background: #f5f8ff; }
 .catalog-entry:last-child, .project:last-child { border-radius: 0 0 var(--card-radius) var(--card-radius); }
+.project-row-actions { display: flex; align-items: center; gap: 5px; }
+.expense-project-action { white-space: nowrap; color: #1b46ae; }
+.expense-link-select { display: block; width: 100%; margin-top: 5px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); background: #f6f9ff; }
+.expense-empty { padding: 24px 12px; }
+@media (max-width: 610px) {
+  .project:has(.expense-project-action) { flex-wrap: wrap; }
+  .project:has(.expense-project-action) > .open { flex-basis: 100%; min-height: 44px; }
+  .project:has(.expense-project-action) > .project-row-actions { margin-left: auto; }
+}
 .catalog-text { flex: 1; min-width: 150px; }
 .catalog-text strong, .catalog-text small { display:block; overflow-wrap: anywhere; }
 .catalog-text small { color: var(--muted); margin-top: 2px; }
