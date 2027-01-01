@@ -9,13 +9,13 @@ globalThis.ExpenseRegister = (() => {
     ["paymentBillDate","Bill date (payment section)","date"], ["paidAmount","Paid amount","decimal"],
     ["paidDate","Paid date","date"], ["paymentMode","Mode of payment","text"], ["paidBy","Paid by","text"],
     ["siteRef","Site Ref.","text"], ["adjustment","Payment adjustment","text"],
-    ["remarks","Remarks","text"], ["imprest","Imprest","decimal"]
+    ["remarks","Remarks","text"]
   ];
   const columns = [
     ["serial","S.No."], ...fields.slice(0,6), ["gross","Bill amount (with GST)"],
     ...fields.slice(6,9), ["balance","Balance to pay"], ...fields.slice(9)
   ];
-  const moneyFields = new Set(["billAmount","gross","paidAmount","balance","imprest"]);
+  const moneyFields = new Set(["billAmount","gross","paidAmount","balance"]);
 
   function hundredths(value, max, allowBlank) {
     const text = numberText(value ?? "");
@@ -28,11 +28,10 @@ globalThis.ExpenseRegister = (() => {
     const bill = hundredths(entry.billAmount, 99999999.99, false);
     const gst = hundredths(entry.gstRate, 100, true);
     const paid = hundredths(entry.paidAmount, 99999999.99, true);
-    const imprest = hundredths(entry.imprest, 99999999.99, true);
-    const invalid = Object.entries({billAmount:bill, gstRate:gst, paidAmount:paid, imprest}).find(([,value]) => value === null);
+    const invalid = Object.entries({billAmount:bill, gstRate:gst, paidAmount:paid}).find(([,value]) => value === null);
     if (invalid) return {invalid:invalid[0]};
     const gross = bill + Number((BigInt(bill) * BigInt(gst) + 5000n) / 10000n);
-    return {billAmount:bill, gross, paidAmount:paid, balance:gross-paid, imprest};
+    return {billAmount:bill, gross, paidAmount:paid, balance:gross-paid};
   }
 
   function valid(entry) {

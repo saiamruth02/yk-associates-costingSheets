@@ -406,18 +406,44 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-table .expense-money { text-align: right; white-space: nowrap; }
 .expense-table tbody tr:hover { background: #ffffffad; }
 .expense-table .expense-empty { padding: 20px 12px; }
-dialog:has(.expense-form) { width: min(680px,calc(100% - 20px)); max-height: calc(100dvh - 20px); overflow: auto; }
-.expense-form fieldset { margin: 8px 0; padding: 8px 10px 10px; border-radius: 15px; }
-.expense-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
+dialog:has(.expense-form) {
+  width: min(80vw,1480px);
+  height: min(80dvh,980px);
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 22px 24px;
+}
+.expense-form fieldset { min-width: 0; margin: 8px 0; padding: 9px 12px 11px; border-radius: 15px; }
+.expense-form-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 14px; }
+.expense-form .field { min-width: 0; }
+.expense-form .field > input, .expense-form .expense-link-select { width: 100%; min-height: 40px; margin-top: 4px; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--control-radius); background: #fff; }
 .expense-wide { grid-column: 1 / -1; }
-.expense-form textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 8px; resize: vertical; }
+.expense-form textarea { width: 100%; min-height: 64px; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 8px 10px; resize: vertical; }
 .expense-form p.expense-field-help { font-size: 13px; margin: 0; }
 .expense-form-totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 13px; background: var(--sky); }
 .expense-form-totals strong { margin-left: 4px; }
 @media (max-width: 520px) {
+  dialog:has(.expense-form) {
+    width: calc(100% - 16px);
+    max-width: none;
+    height: 88dvh;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 15px 14px calc(14px + env(safe-area-inset-bottom));
+    border-radius: 20px;
+  }
+  dialog:has(.expense-form) .modal-head { position: sticky; top: -15px; z-index: 2; margin: -15px -14px 10px; padding: 13px 14px 9px; background: #f8faffed; backdrop-filter: blur(14px); }
+  dialog:has(.expense-form) .modal-head h2 { font-size: 19px; }
+  dialog:has(.expense-form) .expense-form-grid { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  dialog:has(.expense-form) .expense-form fieldset { padding: 8px 9px 10px; }
+  dialog:has(.expense-form) .modal-actions { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); z-index: 2; margin: 12px -14px calc(-14px - env(safe-area-inset-bottom)); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #f8faffed; backdrop-filter: blur(14px); }
+  dialog:has(.expense-form) .modal-actions button { min-height: 44px; }
   .expense-form-grid { grid-template-columns: 1fr; }
   .expense-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .expense-totals > :last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 521px) and (max-width: 760px) {
+  dialog:has(.expense-form) { width: 88vw; height: 84dvh; max-height: 84dvh; }
+  .expense-form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 610px) {
   .project:has(.expense-project-action) { flex-wrap: wrap; }
@@ -874,13 +900,13 @@ globalThis.ExpenseRegister = (() => {
     ["paymentBillDate","Bill date (payment section)","date"], ["paidAmount","Paid amount","decimal"],
     ["paidDate","Paid date","date"], ["paymentMode","Mode of payment","text"], ["paidBy","Paid by","text"],
     ["siteRef","Site Ref.","text"], ["adjustment","Payment adjustment","text"],
-    ["remarks","Remarks","text"], ["imprest","Imprest","decimal"]
+    ["remarks","Remarks","text"]
   ];
   const columns = [
     ["serial","S.No."], ...fields.slice(0,6), ["gross","Bill amount (with GST)"],
     ...fields.slice(6,9), ["balance","Balance to pay"], ...fields.slice(9)
   ];
-  const moneyFields = new Set(["billAmount","gross","paidAmount","balance","imprest"]);
+  const moneyFields = new Set(["billAmount","gross","paidAmount","balance"]);
 
   function hundredths(value, max, allowBlank) {
     const text = numberText(value ?? "");
@@ -893,11 +919,10 @@ globalThis.ExpenseRegister = (() => {
     const bill = hundredths(entry.billAmount, 99999999.99, false);
     const gst = hundredths(entry.gstRate, 100, true);
     const paid = hundredths(entry.paidAmount, 99999999.99, true);
-    const imprest = hundredths(entry.imprest, 99999999.99, true);
-    const invalid = Object.entries({billAmount:bill, gstRate:gst, paidAmount:paid, imprest}).find(([,value]) => value === null);
+    const invalid = Object.entries({billAmount:bill, gstRate:gst, paidAmount:paid}).find(([,value]) => value === null);
     if (invalid) return {invalid:invalid[0]};
     const gross = bill + Number((BigInt(bill) * BigInt(gst) + 5000n) / 10000n);
-    return {billAmount:bill, gross, paidAmount:paid, balance:gross-paid, imprest};
+    return {billAmount:bill, gross, paidAmount:paid, balance:gross-paid};
   }
 
   function valid(entry) {
@@ -1768,7 +1793,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
           if (field === "company") return `<th scope="row">${button("editExpense",esc(entry.company),"edit","expense-edit-link",
             `data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}</th>`;
           const value = field === "serial" ? index + 1 : field === "siteRef" ? site :
-            ExpenseRegister.moneyFields.has(field) ? (field === "imprest" && !entry.imprest ? "—" : money(amounts[field])) :
+            ExpenseRegister.moneyFields.has(field) ? money(amounts[field]) :
             field === "gstRate" && entry.gstRate ? entry.gstRate + "%" : entry[field];
           return `<td${ExpenseRegister.moneyFields.has(field) ? ' class="expense-money"' : ""}>${esc(value || "—")}</td>`;
         }).join("")}</tr>`).join("")}
@@ -1816,9 +1841,13 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
     dialog(existing ? "Edit expense" : "Add expense",`<div class="expense-form">
       <fieldset><legend>Supplier bill</legend><div class="expense-form-grid">
         ${["company","billDate","invoice","gstin","billAmount","gstRate"].map(field).join("")}
+      </div><div class="expense-form-totals" aria-live="polite">
+        <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
       </div></fieldset>
       <fieldset><legend>Payment</legend><div class="expense-form-grid">
-        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment","imprest"].map(field).join("")}
+        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment"].map(field).join("")}
+      </div><div class="expense-form-totals" aria-live="polite">
+        <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
       </div></fieldset>
       <fieldset><legend>Site Ref. and remarks</legend><div class="expense-form-grid">
         <label class="field">Linked project <select name="siteProject" class="expense-link-select">
@@ -1828,10 +1857,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
         <p class="expense-wide expense-field-help">A linked project provides the Site Ref. For office or general expenses, enter a Site Ref. or leave it blank.</p>
         ${field("remarks")}
       </div></fieldset>
-      <div class="expense-form-totals" aria-live="polite">
-        <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
-        <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
-      </div><p class="field-error" id="expense-form-error" role="alert"></p>
+      <p class="field-error" id="expense-form-error" role="alert"></p>
       </div>`,"Save expense", data => {
       const draft = Object.fromEntries(ExpenseRegister.fields.map(([key]) => [key,String(data.get(key) ?? "").trim()]));
       const amounts = ExpenseRegister.amounts(draft);

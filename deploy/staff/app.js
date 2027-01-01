@@ -527,7 +527,7 @@
           if (field === "company") return `<th scope="row">${button("editExpense",esc(entry.company),"edit","expense-edit-link",
             `data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}</th>`;
           const value = field === "serial" ? index + 1 : field === "siteRef" ? site :
-            ExpenseRegister.moneyFields.has(field) ? (field === "imprest" && !entry.imprest ? "—" : money(amounts[field])) :
+            ExpenseRegister.moneyFields.has(field) ? money(amounts[field]) :
             field === "gstRate" && entry.gstRate ? entry.gstRate + "%" : entry[field];
           return `<td${ExpenseRegister.moneyFields.has(field) ? ' class="expense-money"' : ""}>${esc(value || "—")}</td>`;
         }).join("")}</tr>`).join("")}
@@ -575,9 +575,13 @@
     dialog(existing ? "Edit expense" : "Add expense",`<div class="expense-form">
       <fieldset><legend>Supplier bill</legend><div class="expense-form-grid">
         ${["company","billDate","invoice","gstin","billAmount","gstRate"].map(field).join("")}
+      </div><div class="expense-form-totals" aria-live="polite">
+        <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
       </div></fieldset>
       <fieldset><legend>Payment</legend><div class="expense-form-grid">
-        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment","imprest"].map(field).join("")}
+        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment"].map(field).join("")}
+      </div><div class="expense-form-totals" aria-live="polite">
+        <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
       </div></fieldset>
       <fieldset><legend>Site Ref. and remarks</legend><div class="expense-form-grid">
         <label class="field">Linked project <select name="siteProject" class="expense-link-select">
@@ -587,10 +591,7 @@
         <p class="expense-wide expense-field-help">A linked project provides the Site Ref. For office or general expenses, enter a Site Ref. or leave it blank.</p>
         ${field("remarks")}
       </div></fieldset>
-      <div class="expense-form-totals" aria-live="polite">
-        <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
-        <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
-      </div><p class="field-error" id="expense-form-error" role="alert"></p>
+      <p class="field-error" id="expense-form-error" role="alert"></p>
       </div>`,"Save expense", data => {
       const draft = Object.fromEntries(ExpenseRegister.fields.map(([key]) => [key,String(data.get(key) ?? "").trim()]));
       const amounts = ExpenseRegister.amounts(draft);
