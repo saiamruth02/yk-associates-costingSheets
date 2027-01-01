@@ -524,8 +524,10 @@
       <div class="panel expense-table-wrap" tabindex="0" role="region" aria-label="Expense register, scroll horizontally to see all columns">
         <table class="expense-table"><thead><tr>${ExpenseRegister.columns.map(([,label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>
         <tbody>${rows.map(({entry,index,site,amounts}) => `<tr>${ExpenseRegister.columns.map(([field]) => {
-          if (field === "company") return `<th scope="row">${button("editExpense",esc(entry.company),"edit","expense-edit-link",
-            `data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}</th>`;
+          if (field === "company") return `<th scope="row"><div class="expense-row-actions">
+            ${button("editExpense",esc(entry.company),"edit","expense-edit-link",`data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}
+            ${small("deleteExpense","Delete expense for " + esc(entry.company),"trash",`data-id="${index}"`)}
+          </div></th>`;
           const value = field === "serial" ? index + 1 : field === "siteRef" ? site :
             ExpenseRegister.moneyFields.has(field) ? money(amounts[field]) :
             field === "gstRate" && entry.gstRate ? entry.gstRate + "%" : entry[field];
@@ -579,7 +581,7 @@
         <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
       </div></fieldset>
       <fieldset><legend>Payment</legend><div class="expense-form-grid">
-        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment"].map(field).join("")}
+        ${["paidAmount","paidDate","paymentMode","paidBy"].map(field).join("")}
       </div><div class="expense-form-totals" aria-live="polite">
         <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
       </div></fieldset>
@@ -588,12 +590,12 @@
           <option value="">No linked project</option>${choices.map(({p,i}) => `<option value="${i}"${selectedProject === p ? " selected" : ""}>${esc(p.name)}</option>`).join("")}
         </select></label>
         ${field("siteRef")}<datalist id="expense-site-suggestions">${siteChoices.map(value => `<option value="${esc(value)}"></option>`).join("")}</datalist>
-        <p class="expense-wide expense-field-help">A linked project provides the Site Ref. For office or general expenses, enter a Site Ref. or leave it blank.</p>
+        <p class="expense-wide expense-field-help">Link a project to use its name as the Site Ref. and find the expense under that project. For general expenses, leave the project blank and enter a Site Ref. if needed.</p>
         ${field("remarks")}
       </div></fieldset>
       <p class="field-error" id="expense-form-error" role="alert"></p>
       </div>`,"Save expense", data => {
-      const draft = Object.fromEntries(ExpenseRegister.fields.map(([key]) => [key,String(data.get(key) ?? "").trim()]));
+      const draft = {...existing, ...Object.fromEntries(ExpenseRegister.fields.map(([key]) => [key,String(data.get(key) ?? "").trim()]))};
       const amounts = ExpenseRegister.amounts(draft);
       if (!draft.company || amounts.invalid) {
         const key = amounts.invalid || "company";
@@ -614,7 +616,7 @@
         selection.p.expenseSiteId ??= crypto.randomUUID();
         draft.projectId = selection.p.expenseSiteId;
         draft.siteRef = selection.p.name;
-      }
+      } else delete draft.projectId;
       if (existing) state.expenses[index] = draft;
       else state.expenses.push(draft);
       modal.close();
@@ -1200,6 +1202,20 @@
       case "newExpense": projectDialog(-1,"expenses"); break;
       case "newExpenseEntry": expenseDialog(); break;
       case "editExpense": if (state.expenses[id]) expenseDialog(id); break;
+      case "deleteExpense": {
+        const entry = state.expenses[id];
+        if (!entry) break;
+        dialog("Delete expense?",`<p>Remove the expense for <strong>${esc(entry.company)}</strong>${entry.invoice ? " (invoice " + esc(entry.invoice) + ")" : ""}?</p>`,"Delete expense",() => {
+          const index = state.expenses.indexOf(entry);
+          modal.close();
+          if (index === -1) return;
+          state.expenses.splice(index,1);
+          save(false);
+          render();
+          $("#expenses-heading").focus();
+        },true);
+        break;
+      }
       case "linkExpense": linkExpenseDialog(); break;
       case "addToExpenses": openProjectExpenses(id); break;
       case "new": projectDialog(-1,page() === "expenses" ? "expenses" : "estimate"); break;

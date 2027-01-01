@@ -6,14 +6,14 @@ globalThis.ExpenseRegister = (() => {
     ["company","Company name","text"], ["billDate","Bill date","date"],
     ["invoice","Bill ref. / invoice #","text"], ["gstin","GSTIN","text"],
     ["billAmount","Bill amount","decimal"], ["gstRate","GST %","decimal"],
-    ["paymentBillDate","Bill date (payment section)","date"], ["paidAmount","Paid amount","decimal"],
+    ["paidAmount","Paid amount","decimal"],
     ["paidDate","Paid date","date"], ["paymentMode","Mode of payment","text"], ["paidBy","Paid by","text"],
-    ["siteRef","Site Ref.","text"], ["adjustment","Payment adjustment","text"],
+    ["siteRef","Site Ref.","text"],
     ["remarks","Remarks","text"]
   ];
   const columns = [
     ["serial","S.No."], ...fields.slice(0,6), ["gross","Bill amount (with GST)"],
-    ...fields.slice(6,9), ["balance","Balance to pay"], ...fields.slice(9)
+    ...fields.slice(6,8), ["balance","Balance to pay"], ...fields.slice(8)
   ];
   const moneyFields = new Set(["billAmount","gross","paidAmount","balance"]);
 

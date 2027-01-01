@@ -397,6 +397,8 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-edit-link { display: flex; align-items: center; gap: 6px; text-align: left; color: #1b46ae; font-weight: 650; }
 .expense-edit-link:hover { text-decoration: underline; }
 .expense-edit-link svg { width: 14px; }
+.expense-row-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.expense-row-actions .icon-button { width: 44px; height: 44px; color: var(--red); }
 .expense-table td { min-width: 90px; max-width: 280px; overflow-wrap: anywhere; }
 .expense-table td:first-child { min-width: 0; }
 .expense-table .expense-money { text-align: right; white-space: nowrap; }
