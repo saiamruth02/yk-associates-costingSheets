@@ -371,6 +371,45 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-project-action { white-space: nowrap; color: #1b46ae; }
 .expense-link-select { display: block; width: 100%; margin-top: 5px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--control-radius); background: #f6f9ff; }
 .expense-empty { padding: 24px 12px; }
+.expense-heading p { color: var(--muted); margin-top: 4px; }
+.expense-filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
+.expense-filters .field { width: min(100%, 280px); font-size: 14px; }
+.expense-filters .search-box { margin-top: 5px; min-height: 44px; }
+.expense-link-select, .expense-form input, .expense-form textarea { font-size: 16px; }
+.expense-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.expense-totals > div { padding: 9px 13px; border-radius: 17px; }
+.expense-totals .summary-material { background: #eaf1ff; }
+.expense-totals .summary-selling { background: #e7f6ef; }
+.expense-totals .summary-installation { background: #fff0f3; }
+.expense-totals dd { font-size: 19px; font-weight: 720; overflow-wrap: anywhere; }
+.expense-result-count { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; margin: 8px 0 5px; color: var(--muted); }
+.expense-table-wrap { overflow: auto; max-height: 62vh; }
+.expense-table { width: 100%; border-spacing: 0; font-size: 14px; }
+.expense-table th, .expense-table td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.expense-table thead th { position: sticky; top: 0; z-index: 1; background: #eaf1ff; min-width: 100px; }
+.expense-table thead th:first-child { min-width: 56px; }
+.expense-table th[scope="row"] { min-width: 180px; overflow-wrap: anywhere; }
+.expense-edit-link { display: flex; align-items: center; gap: 6px; text-align: left; color: #1b46ae; font-weight: 650; }
+.expense-edit-link:hover { text-decoration: underline; }
+.expense-edit-link svg { width: 14px; }
+.expense-table td { min-width: 90px; max-width: 280px; overflow-wrap: anywhere; }
+.expense-table td:first-child { min-width: 0; }
+.expense-table .expense-money { text-align: right; white-space: nowrap; }
+.expense-table tbody tr:hover { background: #ffffffad; }
+.expense-table .expense-empty { padding: 20px 12px; }
+dialog:has(.expense-form) { width: min(680px,calc(100% - 20px)); max-height: calc(100dvh - 20px); overflow: auto; }
+.expense-form fieldset { margin: 8px 0; padding: 8px 10px 10px; border-radius: 15px; }
+.expense-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
+.expense-wide { grid-column: 1 / -1; }
+.expense-form textarea { width: 100%; border: 1px solid var(--line); border-radius: var(--control-radius); padding: 8px; resize: vertical; }
+.expense-form p.expense-field-help { font-size: 13px; margin: 0; }
+.expense-form-totals { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 13px; background: var(--sky); }
+.expense-form-totals strong { margin-left: 4px; }
+@media (max-width: 520px) {
+  .expense-form-grid { grid-template-columns: 1fr; }
+  .expense-totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .expense-totals > :last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 610px) {
   .project:has(.expense-project-action) { flex-wrap: wrap; }
   .project:has(.expense-project-action) > .open { flex-basis: 100%; min-height: 44px; }

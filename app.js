@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const {icon} = globalThis.Art;
-  const {Costing, EstimateExcel} = globalThis;
+  const {Costing, EstimateExcel, ExpenseRegister} = globalThis;
   const {keys, materialKeys, installationKeys, isUnitPrice, calculate, totals, isRate, quantityKeys, quantity, measure, numberText, chargesFor, chargeKey} = Costing;
   const $ = selector => document.querySelector(selector);
   const main = $("#screen"), modal = $("dialog"), popup = $("#popup");
@@ -43,15 +43,18 @@
     const isFieldNames = value => value == null || (typeof value === "object" && !Array.isArray(value) &&
       Object.values(value).every(isText));
     const isProject = project => project && isText(project.name) && isAmount(project.overhead) && isFieldNames(project.costFieldNames) &&
+      (project.expenseSiteId == null || isText(project.expenseSiteId)) &&
       (project.expensesEnabled == null || typeof project.expensesEnabled === "boolean") &&
       Array.isArray(project.rows) && project.rows.every(isRow);
     const isMaterial = material => material && isText(material.name) &&
       Array.isArray(material.specifications) && material.specifications.every(isText);
     if (!workspace || !Array.isArray(workspace.projects) || !workspace.projects.every(isProject) ||
-      (workspace.materials != null && (!Array.isArray(workspace.materials) || !workspace.materials.every(isMaterial)))) {
+      (workspace.materials != null && (!Array.isArray(workspace.materials) || !workspace.materials.every(isMaterial))) ||
+      (workspace.expenses != null && (!Array.isArray(workspace.expenses) || !workspace.expenses.every(ExpenseRegister.valid)))) {
       throw new Error("Invalid workspace data");
     }
     if (!Number.isInteger(workspace.active) || !workspace.projects[workspace.active]) workspace.active = 0;
+    workspace.expenses ??= [];
     return workspace;
   }
 
@@ -65,6 +68,7 @@
     }
   }
   state ??= {projects:hosted ? [] : [Costing.demo()], active:0};
+  state.expenses ??= [];
   const current = () => state.projects[state.active];
   const normalize = value => value.trim().toLocaleLowerCase("en-IN");
   const demoSpecifications = [
@@ -79,7 +83,7 @@
     const route = location.hash.slice(1);
     if (Object.hasOwn(estimateLists,route)) return route;
     if (current() && location.hash === projectRoutes.estimate) return "estimate";
-    if (current() && location.hash === projectRoutes.expenses) return hasExpenses(current()) ? "expenses" : "expense-projects";
+    if (location.hash === projectRoutes.expenses) return "expense-projects";
     if (current() && location.hash === projectRoutes.summary) return "summary";
     return "home";
   }
@@ -108,7 +112,7 @@
   function save(changed = true) {
     if (changed && current()) current().updated = Date.now();
     if (hosted) {
-      staffWriter?.queue({projects:state.projects,materials:state.materials});
+      staffWriter?.queue({projects:state.projects,materials:state.materials,expenses:state.expenses});
       return false;
     }
     if (!storagePaused) {
@@ -148,6 +152,7 @@
   const expenseAction = (project,index) => button("addToExpenses",hasExpenses(project) ? "Open Expenses" : "Add to Expenses",hasExpenses(project) ? "right" : "plus","outline expense-project-action",`data-id="${index}"`);
   let dashboardFilter = "all";
   let focusExpensesHeading = false;
+  let expenseSiteFilter = "all", expenseQuery = "";
   function homeView(view) {
     const all = projectsByRecent();
     const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expenses","rupee"]];
@@ -178,8 +183,17 @@
   function navigate(index, destination = "estimate") {
     if (state.active !== index || page() !== "estimate") selected = 0;
     state.active = index;
+    let hash = projectRoutes[destination];
+    if (destination === "expenses") {
+      const project = current();
+      project.expenseSiteId ??= crypto.randomUUID();
+      expenseSiteFilter = "project:" + project.expenseSiteId;
+      expenseQuery = "";
+      focusExpensesHeading = true;
+      hash = "#expense-projects";
+    }
     save(false);
-    if (location.hash !== projectRoutes[destination]) location.hash = projectRoutes[destination];
+    if (location.hash !== hash) location.hash = hash;
     else render();
   }
   function openProjectExpenses(index) {
@@ -189,7 +203,6 @@
       project.expensesEnabled = true;
       notify("Project added to Expenses.");
     }
-    focusExpensesHeading = true;
     navigate(index,"expenses");
   }
   function linkExpenseDialog() {
@@ -198,7 +211,7 @@
       dialog("Add from Cost Estimate","<p>No cost projects are available to add. Create a cost project first or open an existing project in Expenses.</p>");
       return;
     }
-    dialog("Add from Cost Estimate",`<label class="field">Cost project
+    dialog("Add project as Site Ref.",`<label class="field">Cost project
       <select name="project" class="expense-link-select" required autofocus>
         <option value="" disabled selected>Select a project</option>
         ${available.map(({p,i}) => `<option value="${i}">${esc(p.name)}</option>`).join("")}
@@ -482,12 +495,132 @@
       </section></div>`;
   }
 
-  function expensesView(project) {
-    const linked = projectType(project) === "estimate";
-    return `<div class="breadcrumb"><a href="#expense-projects">Expense projects</a></div>
-      <div class="heading"><div><h1 id="expenses-heading" tabindex="-1">Expenses</h1><p>${esc(project.name)}</p><span id="status" role="status">${status()}</span></div>
-      <div class="actions">${linked ? `<a class="outline" href="#estimate">${icon("sheet")}View cost estimate</a>` : ""}${button("switch","Switch project","down","outline")}</div></div>
-      <section class="panel empty expense-empty"><span class="tile installation">${icon("rupee",22)}</span><h2>No expense entries yet</h2><p>${linked ? "This project is linked to Cost Estimate." : "This project is ready for expense tracking."}</p></section>`;
+  function expenseSites() {
+    const usedSiteIds = new Set(state.expenses.map(entry => entry.projectId));
+    const sites = new Map(state.projects.filter(p => p.expenseSiteId && (hasExpenses(p) || usedSiteIds.has(p.expenseSiteId)))
+      .map(p => [p.expenseSiteId,p]));
+    const name = entry => sites.get(entry.projectId)?.name ?? entry.siteRef;
+    const key = entry => sites.has(entry.projectId) ? "project:" + entry.projectId :
+      entry.siteRef ? "site:" + normalize(entry.siteRef) : "none";
+    return {sites,name,key};
+  }
+
+  function expenseResults() {
+    const {name,key} = expenseSites();
+    const query = normalize(expenseQuery);
+    const rows = state.expenses.map((entry,index) => ({entry,index,site:name(entry),amounts:ExpenseRegister.amounts(entry)}))
+      .filter(({entry,site}) => (expenseSiteFilter === "all" || key(entry) === expenseSiteFilter) &&
+        [entry.company, entry.invoice, entry.gstin, site, entry.paidBy, entry.remarks].some(value => normalize(value).includes(query)))
+      .sort((a,b) => b.entry.billDate.localeCompare(a.entry.billDate) || b.index-a.index);
+    const totals = rows.reduce((sum,{amounts}) => ({
+      gross:sum.gross + amounts.gross, paid:sum.paid + amounts.paidAmount, balance:sum.balance + amounts.balance
+    }),{gross:0,paid:0,balance:0});
+    return `<dl class="expense-totals">
+        <div class="panel summary-material"><dt>Billed with GST</dt><dd>${money(totals.gross)}</dd></div>
+        <div class="panel summary-selling"><dt>Paid</dt><dd>${money(totals.paid)}</dd></div>
+        <div class="panel summary-installation"><dt>Balance to pay</dt><dd>${money(totals.balance)}</dd></div>
+      </dl>
+      <div class="expense-result-count"><span role="status">${rows.length} ${rows.length === 1 ? "expense" : "expenses"}</span><span>Scroll sideways for all columns</span></div>
+      <div class="panel expense-table-wrap" tabindex="0" role="region" aria-label="Expense register, scroll horizontally to see all columns">
+        <table class="expense-table"><thead><tr>${ExpenseRegister.columns.map(([,label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(({entry,index,site,amounts}) => `<tr>${ExpenseRegister.columns.map(([field]) => {
+          if (field === "company") return `<th scope="row">${button("editExpense",esc(entry.company),"edit","expense-edit-link",
+            `data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}</th>`;
+          const value = field === "serial" ? index + 1 : field === "siteRef" ? site :
+            ExpenseRegister.moneyFields.has(field) ? (field === "imprest" && !entry.imprest ? "—" : money(amounts[field])) :
+            field === "gstRate" && entry.gstRate ? entry.gstRate + "%" : entry[field];
+          return `<td${ExpenseRegister.moneyFields.has(field) ? ' class="expense-money"' : ""}>${esc(value || "—")}</td>`;
+        }).join("")}</tr>`).join("")}
+        ${rows.length ? "" : `<tr><td colspan="${ExpenseRegister.columns.length}" class="expense-empty"><strong>${state.expenses.length ? "No expenses match these filters." : "No expenses yet."}</strong></td></tr>`}
+        </tbody></table>
+      </div>`;
+  }
+
+  function expensesView() {
+    const {sites,name,key} = expenseSites();
+    const options = new Map([["all","All Site Refs"],["none","No Site Ref"]]);
+    for (const [id,project] of sites) options.set("project:" + id,project.name);
+    for (const entry of state.expenses) {
+      if (name(entry) && !options.has(key(entry))) options.set(key(entry),name(entry));
+    }
+    if (!options.has(expenseSiteFilter)) expenseSiteFilter = "all";
+    return `<div class="heading expense-heading"><div><h1 id="expenses-heading" tabindex="-1">Expenses</h1>
+      <p>Company-wide supplier bills and payments</p><span id="status" role="status">${status()}</span></div>
+      <div class="actions">${button("newExpenseEntry","Add expense","plus","primary")}${button("linkExpense","Add project as Site Ref.","folder","outline")}</div></div>
+      <div class="expense-filters">
+        <label class="field">Search expenses<span class="search-box">${icon("search",16)}<input id="expense-search" type="search" placeholder="Company, invoice or reference" value="${esc(expenseQuery)}"></span></label>
+        <label class="field">Site Ref.<select id="expense-site-filter" class="expense-link-select">${[...options].map(([value,label]) =>
+          `<option value="${esc(value)}"${value === expenseSiteFilter ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
+      </div>
+      <div id="expense-results">${expenseResults()}</div>`;
+  }
+
+  function expenseDialog(index = -1) {
+    const existing = state.expenses[index];
+    const entry = existing ?? {};
+    const {sites} = expenseSites();
+    const choices = projectsByRecent().filter(({p}) => hasExpenses(p) || sites.has(p.expenseSiteId));
+    const selectedProject = existing ? sites.get(entry.projectId) : sites.get(expenseSiteFilter.slice("project:".length));
+    const siteChoices = [...new Set(state.expenses.filter(item => item.siteRef && !item.projectId).map(item => item.siteRef))];
+    const defaultSite = !existing && expenseSiteFilter.startsWith("site:") ? siteChoices.find(value => "site:" + normalize(value) === expenseSiteFilter) : "";
+    const field = key => {
+      const [,label,kind] = ExpenseRegister.fields.find(([name]) => name === key);
+      const value = esc(entry[key] ?? (key === "siteRef" ? defaultSite ?? "" : ""));
+      if (key === "remarks") return `<label class="field expense-wide">${label}<textarea name="remarks" maxlength="1000" rows="2">${value}</textarea></label>`;
+      const required = ["company","billAmount"].includes(key) ? " required" : "";
+      return `<label class="field">${label}<input name="${key}" type="${kind === "date" ? "date" : "text"}"${kind === "decimal" ? ' inputmode="decimal"' : ""}
+        maxlength="140" value="${value}"${key === "siteRef" ? ' list="expense-site-suggestions" placeholder="e.g. Office or a site name"' + (selectedProject ? " disabled" : "") : ""}${required}></label>`;
+    };
+    const calc = existing ? ExpenseRegister.amounts(existing) : null;
+    dialog(existing ? "Edit expense" : "Add expense",`<div class="expense-form">
+      <fieldset><legend>Supplier bill</legend><div class="expense-form-grid">
+        ${["company","billDate","invoice","gstin","billAmount","gstRate"].map(field).join("")}
+      </div></fieldset>
+      <fieldset><legend>Payment</legend><div class="expense-form-grid">
+        ${["paymentBillDate","paidAmount","paidDate","paymentMode","paidBy","adjustment","imprest"].map(field).join("")}
+      </div></fieldset>
+      <fieldset><legend>Site Ref. and remarks</legend><div class="expense-form-grid">
+        <label class="field">Linked project <select name="siteProject" class="expense-link-select">
+          <option value="">No linked project</option>${choices.map(({p,i}) => `<option value="${i}"${selectedProject === p ? " selected" : ""}>${esc(p.name)}</option>`).join("")}
+        </select></label>
+        ${field("siteRef")}<datalist id="expense-site-suggestions">${siteChoices.map(value => `<option value="${esc(value)}"></option>`).join("")}</datalist>
+        <p class="expense-wide expense-field-help">A linked project provides the Site Ref. For office or general expenses, enter a Site Ref. or leave it blank.</p>
+        ${field("remarks")}
+      </div></fieldset>
+      <div class="expense-form-totals" aria-live="polite">
+        <span>Bill amount with GST <strong id="expense-gross">${money(calc?.gross)}</strong></span>
+        <span>Balance to pay <strong id="expense-balance">${money(calc?.balance)}</strong></span>
+      </div><p class="field-error" id="expense-form-error" role="alert"></p>
+      </div>`,"Save expense", data => {
+      const draft = Object.fromEntries(ExpenseRegister.fields.map(([key]) => [key,String(data.get(key) ?? "").trim()]));
+      const amounts = ExpenseRegister.amounts(draft);
+      if (!draft.company || amounts.invalid) {
+        const key = amounts.invalid || "company";
+        $("#expense-form-error").textContent = key === "company" ? "Enter a company name." :
+          key === "gstRate" ? "Enter GST between 0 and 100, with up to two decimal places." :
+          "Enter a nonnegative amount below ₹10 crore, with up to two decimal places.";
+        modal.querySelector(`[name="${key}"]`)?.focus();
+        return;
+      }
+      const raw = data.get("siteProject");
+      const selection = choices.find(({i}) => String(i) === raw);
+      if ((raw && (!selection || state.projects[selection.i] !== selection.p)) ||
+          (existing && state.expenses[index] !== existing)) {
+        $("#expense-form-error").textContent = "This list has changed. Close and reopen the expense to continue.";
+        return;
+      }
+      if (selection) {
+        selection.p.expenseSiteId ??= crypto.randomUUID();
+        draft.projectId = selection.p.expenseSiteId;
+        draft.siteRef = selection.p.name;
+      }
+      if (existing) state.expenses[index] = draft;
+      else state.expenses.push(draft);
+      modal.close();
+      save(false);
+      render();
+      $("#expenses-heading").focus();
+    });
   }
 
   function summaryView(project) {
@@ -554,7 +687,9 @@
     staffWriter = null;
     staffProfile = null;
     staffSignedIn = false;
-    state = {projects:[],materials:[],active:0};
+    state = {projects:[],materials:[],expenses:[],active:0};
+    expenseSiteFilter = "all";
+    expenseQuery = "";
     selected = 0;
     catalogQuery = "";
     projectQuery = "";
@@ -775,7 +910,7 @@
     const activeHref = view === "estimate" ? "#cost-projects" : view === "expenses" ? "#expense-projects" : projectRoutes[view] ?? "#" + view;
     workspaceNav.querySelectorAll("a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
     document.title = (activeHref === "#cost-projects" ? "Cost Estimate" : activeHref === "#expense-projects" ? "Expenses" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
-    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expenses" ? expensesView(current()) : view === "summary" ? summaryView(current()) : view === "materials" ? catalogView() : homeView(view);
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expense-projects" ? expensesView() : view === "summary" ? summaryView(current()) : view === "materials" ? catalogView() : homeView(view);
     if (focusExpensesHeading) {
       focusExpensesHeading = false;
       $("#expenses-heading")?.focus();
@@ -1062,6 +1197,8 @@
         break;
       case "projectFilter": dashboardFilter = target.dataset.filter; render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
       case "newExpense": projectDialog(-1,"expenses"); break;
+      case "newExpenseEntry": expenseDialog(); break;
+      case "editExpense": if (state.expenses[id]) expenseDialog(id); break;
       case "linkExpense": linkExpenseDialog(); break;
       case "addToExpenses": openProjectExpenses(id); break;
       case "new": projectDialog(-1,page() === "expenses" ? "expenses" : "estimate"); break;
@@ -1096,15 +1233,24 @@
         notify("Removed from Expenses. The cost estimate is still available.");
         break;
       }
-      case "deleteProject":
-        dialog("Delete project?",`<p>Remove <strong>${esc(state.projects[id].name)}</strong> and its items from ${state.projects[id].expensesEnabled ? "both Cost Estimate and Expenses" : "the workspace"}?</p>`,"Delete project",() => {
+      case "deleteProject": {
+        const project = state.projects[id];
+        const linkedExpenses = project.expenseSiteId ? state.expenses.filter(entry => entry.projectId === project.expenseSiteId) : [];
+        dialog("Delete project?",`<p>Remove <strong>${esc(project.name)}</strong> and its estimate from the workspace?</p>
+          ${linkedExpenses.length ? "<p>Its expenses stay in the company register with their Site Ref.</p>" : ""}`,"Delete project",() => {
+          if (state.projects[id] !== project) return;
           modal.close();
+          for (const entry of linkedExpenses) {
+            entry.siteRef = project.name;
+            delete entry.projectId;
+          }
           state.projects.splice(id,1);
           if (id <= state.active) state.active = Math.max(0,state.active-1);
           selected = 0;
           save(false); render();
         },true);
         break;
+      }
       case "add": changeRows(p.rows.length,"add"); break;
       case "addVariant":
         if (p.rows[selected].name.trim()) addVariant();
@@ -1228,6 +1374,11 @@
       return;
     }
     if (!(input instanceof HTMLInputElement)) return;
+    if (input.id === "expense-search") {
+      expenseQuery = input.value;
+      $("#expense-results").innerHTML = expenseResults();
+      return;
+    }
     if (input.classList.contains("picker-search")) {
       showChoices(input.closest(".picker").querySelector(".picker-toggle"));
       return;
@@ -1259,9 +1410,22 @@
   });
   modal.addEventListener("input",e => {
     if (e.target instanceof HTMLInputElement) e.target.setCustomValidity("");
+    const form = e.target.closest(".expense-form");
+    if (!form) return;
+    if (e.target.name === "siteProject") form.querySelector('[name="siteRef"]').disabled = Boolean(e.target.value);
+    const data = new FormData(modal.querySelector("form"));
+    const amounts = ExpenseRegister.amounts(Object.fromEntries(data));
+    $("#expense-gross").textContent = money(amounts.gross);
+    $("#expense-balance").textContent = money(amounts.balance);
+    $("#expense-form-error").textContent = "";
   });
   main.addEventListener("change",e => {
     const control = e.target;
+    if (control.id === "expense-site-filter") {
+      expenseSiteFilter = control.value;
+      $("#expense-results").innerHTML = expenseResults();
+      return;
+    }
     if (control instanceof HTMLSelectElement && control.id === "item-select") {
       selected = Number(control.value); render(); $("#item-select").focus();
       return;
@@ -1343,7 +1507,14 @@
     sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));
   });
   workspaceNav.addEventListener("click", event => {
-    if (!event.target.closest("a") || sidebarToggle.getAttribute("aria-expanded") !== "true") return;
+    const link = event.target.closest("a");
+    if (!link) return;
+    if (link.getAttribute("href") === "#expense-projects") {
+      expenseSiteFilter = "all";
+      expenseQuery = "";
+      if (location.hash === "#expense-projects") render();
+    }
+    if (sidebarToggle.getAttribute("aria-expanded") !== "true") return;
     sidebarToggle.setAttribute("aria-expanded","false");
     sidebarToggle.focus();
   });

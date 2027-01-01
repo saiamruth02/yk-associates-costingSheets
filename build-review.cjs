@@ -11,6 +11,6 @@ const html = read("index.html")
   .replace('="logo.png"', '="data:image/png;base64,'+fs.readFileSync(path.join(__dirname,"logo.png")).toString("base64")+'"')
   .replace('<link rel="stylesheet" href="styles.css">', () => '<style>'+read("styles.css").replace('"air.svg"','"'+svg("air.svg")+'"')+'</style>')
   .replace(/\s*<script defer src="[^"]+"><\/script>/g, "")
-  .replace("</body>", () => ["costing","icons","excel","app"].map(f=>"<script>\n"+read(f+".js")+"\n</script>").join("\n")+"\n</body>");
+  .replace("</body>", () => ["costing","expenses","icons","excel","app"].map(f=>"<script>\n"+read(f+".js")+"\n</script>").join("\n")+"\n</body>");
 fs.mkdirSync(path.join(__dirname,"review"), {recursive:true});
 fs.writeFileSync(path.join(__dirname,"review/YK-Estimate.html"),html);
