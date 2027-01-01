@@ -59,7 +59,7 @@ header {
 .bar { display: grid; grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr); min-height: 62px; gap: 16px; }
 .brand { gap: 10px; font-size: 19px; letter-spacing: -.5px; font-weight: 700; white-space: nowrap; }
 .brand img { background: linear-gradient(#fff,#e9efff); padding: 5px; border-radius: 12px; width: 38px; height: 38px; box-shadow: inset 0 0 0 1px #d9e4fc, 0 2px 5px #214fbb16; }
-.app-sidebar .sidebar-toggle { display: none; }
+.app-sidebar .sidebar-toggle, .app-sidebar .sidebar-collapse { display: none; }
 #workspace-nav { flex-direction: column; align-items: stretch; gap: 4px; }
 #workspace-nav a { gap: 10px; min-height: 40px; padding: 7px 11px; border-radius: 8px; color: var(--muted); font-weight: 610; }
 #workspace-nav a:hover { background: #f1f5ff; color: var(--blue); }
@@ -529,11 +529,13 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
 .dashboard-card[data-filter="expenses"][aria-pressed="true"] { border-color: var(--red); background: var(--rose); }
 
 @media (min-width: 1024px) {
-  html:not([data-staff]) body, .staff-ready body { padding-left: 208px; }
+  :root { --sidebar-width: 208px; }
+  :root.sidebar-collapsed { --sidebar-width: 68px; }
+  html:not([data-staff]) body, .staff-ready body { padding-left: var(--sidebar-width); }
   html:not([data-staff]) .app-sidebar, .staff-ready .app-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    width: 208px;
+    width: var(--sidebar-width);
     background: var(--white);
     border: 0;
     border-right: 1px solid var(--line);
@@ -549,7 +551,9 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
     padding: 16px 12px 12px;
     gap: 18px;
   }
-  .app-sidebar .brand { padding-inline: 3px; font-size: 18px; }
+  .sidebar-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .app-sidebar .brand { gap: 7px; font-size: 16px; }
+  html:not([data-staff]) .sidebar-collapse, .staff-ready .sidebar-collapse { display: flex; width: 32px; }
   .app-sidebar .account {
     margin: auto 0 0;
     flex-wrap: wrap;
@@ -560,6 +564,14 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .app-sidebar .storage-label { flex-basis: 100%; padding-inline: 3px; }
   .app-sidebar .avatar { display: none; }
   .staff-ready .app-sidebar .account .outline { min-height: 36px; padding-inline: 8px; }
+  .sidebar-collapsed .sidebar-brand-row { flex-direction: column; }
+  .sidebar-collapsed .sidebar-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sidebar-collapsed .sidebar-label, .sidebar-collapsed .storage-label { display: none; }
+  .sidebar-collapsed #workspace-nav a { justify-content: center; padding-inline: 0; }
+  .sidebar-collapsed .project-nav-label + a { margin-top: 4px; }
+  .sidebar-collapsed .app-sidebar .account { flex-direction: column; }
+  .sidebar-collapsed .app-sidebar .account .outline { position: relative; width: 38px; gap: 0; padding-inline: 0; }
+  .sidebar-collapsed #approval-count { position: absolute; top: -5px; right: -5px; margin: 0; padding: 0 3px; font-size: 10px; }
   .item-rail, .estimate-summary { top: 16px; }
 }
 
@@ -568,6 +580,7 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .app-sidebar .bar { display: flex; flex-wrap: wrap; gap: 6px 10px; padding-block: 7px; }
   html:not([data-staff]) .sidebar-toggle, .staff-ready .sidebar-toggle { display: inline-flex; margin-left: auto; }
   .app-sidebar .account { gap: 5px; }
+  .app-sidebar .account .outline svg { display: none; }
   #workspace-nav { display: none; order: 3; flex-basis: 100%; padding: 6px 0 3px; border-top: 1px solid var(--line); }
   .sidebar-toggle[aria-expanded="true"] + #workspace-nav { display: flex; }
   #workspace-nav a { min-height: 44px; }

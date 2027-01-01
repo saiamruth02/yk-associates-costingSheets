@@ -6,6 +6,7 @@
   const $ = selector => document.querySelector(selector);
   const main = $("#screen"), modal = $("dialog"), popup = $("#popup");
   const sidebarToggle = $(".sidebar-toggle");
+  const sidebarCollapse = $(".sidebar-collapse");
   const workspaceNav = $("#workspace-nav");
   const logoUrl = $("#yk-logo")?.href;
   const workbookLogo = logoUrl ? fetch(logoUrl).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null) : null;
@@ -1255,6 +1256,13 @@
   });
   document.addEventListener("focusin",e => { if (!popup.hidden && !popup.contains(e.target)) closeMenu(); });
   window.addEventListener("resize",closeMenu);
+  sidebarCollapse.addEventListener("click", () => {
+    const collapsed = document.documentElement.classList.toggle("sidebar-collapsed");
+    const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
+    sidebarCollapse.setAttribute("aria-expanded", String(!collapsed));
+    sidebarCollapse.setAttribute("aria-label", label);
+    sidebarCollapse.title = label;
+  });
   sidebarToggle.addEventListener("click", () => {
     sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));
   });

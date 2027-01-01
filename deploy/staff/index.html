@@ -18,23 +18,26 @@
 <body>
   <header class="app-sidebar">
     <div class="wrap bar">
-      <a class="brand" href="#home"><img src="mark.svg" width="38" height="38" alt="">YK Associates</a>
+      <div class="sidebar-brand-row">
+        <a class="brand" href="#home" title="YK Associates"><img src="mark.svg" width="38" height="38" alt=""><span class="sidebar-text">YK Associates</span></a>
+        <button class="icon-button sidebar-collapse" type="button" aria-controls="workspace-nav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" data-icon="sidebar"></button>
+      </div>
       <button class="outline sidebar-toggle" type="button" aria-controls="workspace-nav" aria-expanded="false">Menu</button>
       <nav id="workspace-nav" aria-label="Workspace">
         <span class="sidebar-label">Workspace</span>
-        <a href="#home" data-icon="home">Dashboard</a>
-        <a href="#materials" data-icon="box">Materials</a>
+        <a href="#home" data-icon="home" title="Dashboard"><span class="sidebar-text">Dashboard</span></a>
+        <a href="#materials" data-icon="box" title="Materials"><span class="sidebar-text">Materials</span></a>
         <span class="sidebar-label project-nav-label" data-project-nav hidden>Current project</span>
-        <a href="#estimate" data-project-nav data-icon="sheet" hidden>Cost Estimate</a>
-        <a href="#estimate/expenses" data-project-nav data-icon="sheet" hidden>Expense Estimate</a>
-        <a href="#estimate/summary" data-project-summary data-icon="sheet" hidden>Summary</a>
+        <a href="#estimate" data-project-nav data-icon="sheet" title="Cost Estimate" hidden><span class="sidebar-text">Cost Estimate</span></a>
+        <a href="#estimate/expenses" data-project-nav data-icon="rupee" title="Expense Estimate" hidden><span class="sidebar-text">Expense Estimate</span></a>
+        <a href="#estimate/summary" data-project-summary data-icon="summary" title="Summary" hidden><span class="sidebar-text">Summary</span></a>
       </nav>
       <div class="account"><span class="storage-label">Staff workspace</span>
         <button class="icon-button" data-action="help" data-icon="help" aria-label="Help" title="Help"></button>
         <img class="avatar" src="mark.svg" width="33" height="33" alt="" title="YK Associates">
-        <button type="button" class="outline" id="retry-save" data-action="retry-save" hidden>Retry save</button>
-        <button type="button" class="outline" id="account-settings" data-action="account-settings" hidden>Settings<span id="approval-count" class="count" hidden></span></button>
-        <button type="button" class="outline staff-sign-out" data-action="sign-out" hidden>Log out</button>
+        <button type="button" class="outline" id="retry-save" data-action="retry-save" data-icon="saved" title="Retry save" hidden><span class="sidebar-text">Retry save</span></button>
+        <button type="button" class="outline" id="account-settings" data-action="account-settings" data-icon="sliders" title="Settings" hidden><span class="sidebar-text">Settings</span><span id="approval-count" class="count" hidden></span></button>
+        <button type="button" class="outline staff-sign-out" data-action="sign-out" data-icon="logout" title="Log out" hidden><span class="sidebar-text">Log out</span></button>
       </div>
     </div>
   </header>
