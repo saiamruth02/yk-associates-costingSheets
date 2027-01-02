@@ -378,6 +378,7 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-empty { padding: 24px 12px; }
 .expense-heading p { color: var(--muted); margin-top: 4px; }
 .expense-filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 10px; }
+.expense-filters input[type="search"] { min-height: 42px; font-size: 16px; }
 .expense-filters .field { width: min(100%, 280px); font-size: 14px; }
 .expense-filters .search-box { margin-top: 5px; min-height: 44px; }
 .expense-link-select, .expense-form input, .expense-form textarea { font-size: 16px; }
@@ -485,6 +486,11 @@ dialog:has(.expense-form) {
 .open { flex: 1; min-width: 0; text-align: left; gap: 12px; }
 .open small { display: block; color: var(--muted); margin-top: 4px; }
 .open strong { overflow-wrap: anywhere; }
+.project-list-details { min-width: 0; }
+.project-serial { flex: none; min-width: 3ch; text-align: right; color: var(--muted); font-size: 12px; font-weight: 650; }
+.quotation-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.quotation-tag { max-width: 100%; padding: 2px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--sky); color: var(--ink); font-size: 12px; overflow-wrap: anywhere; }
+.quotation-tag > span { color: var(--muted); }
 .open b { margin-left: auto; color: var(--blue); text-align: right; }
 .open em { font-style: normal; color: var(--muted); font-size: 11px; margin-left: 4px; }
 .footnote { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-top: 12px; font-size: 13px; }

@@ -150,9 +150,22 @@
   const projectType = project => project.startView === "expenses" ? "expenses" : "estimate";
   const hasExpenses = project => projectType(project) === "expenses" || project.expensesEnabled === true;
   const expenseAction = (project,index) => button("addToExpenses",hasExpenses(project) ? "Open Expenses" : "Add to Expenses",hasExpenses(project) ? "right" : "plus","outline expense-project-action",`data-id="${index}"`);
-  let dashboardFilter = "all";
+  let dashboardFilter = "all", costProjectQuery = "";
   let focusExpensesHeading = false;
   let expenseSiteFilter = "all", expenseQuery = "";
+  const listSort = {projects:"oldest", expenses:"oldest"};
+  function sortEntries(entries, order, name) {
+    if (order === "latest") return entries.reverse();
+    if (order === "name") return entries.sort((a,b) => name(a).localeCompare(name(b)));
+    return entries;
+  }
+
+  function sortControl(key, alphabeticLabel) {
+    const choices = [["oldest","Oldest added"],["latest","Latest added"],["name",alphabeticLabel]];
+    return `<label class="field">Sort by<select class="expense-link-select" data-list-sort="${key}">
+      ${choices.map(([value,label]) => `<option value="${value}"${listSort[key] === value ? " selected" : ""}>${label}</option>`).join("")}
+    </select></label>`;
+  }
   const listPages = new Map();
   const pageSize = 15;
   let lastRailSelection;
@@ -172,14 +185,47 @@
     };
   }
 
+  function quotationTags(project) {
+    const date = String(project.estimateDate ?? "").trim();
+    const displayDate = date.replace(/^(\d{4})-(\d{2})-(\d{2})$/,"$3/$2/$1");
+    const details = [["Quotation reference",project.reference],["Date",displayDate],["Revision",project.revision]];
+    return `<span class="quotation-tags">${details.map(([label,value]) =>
+      `<span class="quotation-tag"><span>${label}</span> ${esc(String(value ?? "").trim() || "—")}</span>`).join("")}</span>`;
+  }
+
+  function projectsInEntryOrder(filter) {
+    return state.projects.map((p,i) => ({p,i})).filter(({p}) =>
+      filter === "all" || (filter === "expenses" ? hasExpenses(p) : projectType(p) === "estimate"));
+  }
+
+  function matchingProjects(filter, isCostList) {
+    const query = isCostList ? normalize(costProjectQuery) : "";
+    const projects = projectsInEntryOrder(filter).map((project,index) => ({...project,serial:index+1}))
+      .filter(({p}) => !query || [p.name,p.reference,p.revision].some(value => normalize(value ?? "").includes(query)));
+    return isCostList ? sortEntries(projects,listSort.projects,({p}) => p.name) : projects;
+  }
+
+  function projectList(view,filter,label) {
+    const type = estimateLists[view];
+    const projects = matchingProjects(filter,type === "estimate");
+    const paging = paginate(projects,view,"Projects");
+    return `<div class="toolbar"><h2>${label} <span class="count" role="status">${projects.length}</span></h2></div>
+      ${paging.items.map(({p,i,serial}) => `<div class="project">
+      <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}>
+        ${type === "estimate" ? `<span class="tile">${icon("folder",22)}</span>` : `<span class="project-serial" title="Serial number">#${serial}</span>`}
+        <span class="project-list-details"><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small>
+        ${type === "estimate" ? quotationTags(p) : ""}</span>
+        ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
+      <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
+      ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||
+      `<div class="empty">${type === "estimate" && normalize(costProjectQuery) ? "No projects match your search." : "No projects in this view yet."}</div>`}${paging.controls}`;
+  }
+
   function homeView(view) {
-    const all = projectsByRecent();
     const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expenses","rupee"]];
-    const matching = type => type === "all" ? all : all.filter(({p}) => type === "expenses" ? hasExpenses(p) : projectType(p) === "estimate");
     const type = estimateLists[view];
     const filter = type ?? dashboardFilter;
-    const projects = matching(filter);
-    const paging = paginate(projects,view,"Projects");
+    const listLabel = type ? "Projects" : sections.find(([name]) => name === filter)[1];
     const title = type === "expenses" ? "Expenses" : type === "estimate" ? "Cost Estimate" : "Dashboard";
     const newCost = button("new","New cost project","plus","primary");
     const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
@@ -188,16 +234,14 @@
       <div class="actions">${actions}</div></div>
       ${type ? "" : `<section class="dashboard-overview" aria-label="Filter projects">
       ${sections.map(([type,label,symbol]) => `<button type="button" data-action="projectFilter" data-filter="${type}" aria-pressed="${dashboardFilter === type}" class="panel dashboard-card">
-        <span class="tile ${type === "expenses" ? "installation" : "material"}">${icon(symbol,18)}</span><span>${label}</span><strong>${matching(type).length}</strong>
+        <span class="tile ${type === "expenses" ? "installation" : "material"}">${icon(symbol,18)}</span><span>${label}</span><strong>${projectsInEntryOrder(type).length}</strong>
       </button>`).join("")}
-      </section>`}<section class="panel"><div class="toolbar"><h2>${type ? "Projects" : sections.find(([name]) => name === filter)[1]} <span class="count">${projects.length}</span></h2></div>
-      ${paging.items.map(({p,i}) => `<div class="project">
-      <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}><span class="tile">${icon("folder",22)}</span>
-        <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small></span>
-        ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
-      <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
-      ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||
-      `<div class="empty">${type === "expenses" ? "Create an expense project or add one from Cost Estimate." : "No projects in this view yet."}</div>`}${paging.controls}</section>
+      </section>`}
+      ${type === "estimate" ? `<div class="expense-filters"><label class="field">Search projects
+        <span class="search-box">${icon("search",16)}<input type="search" id="cost-project-search" placeholder="Name, quotation or revision" value="${esc(costProjectQuery)}"></span>
+      </label>${sortControl("projects","Project name A–Z")}</div>` : ""}
+      <section class="panel">
+      <div id="project-list-results">${projectList(view,filter,listLabel)}</div></section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
   }
   function navigate(index, destination = "estimate") {
@@ -286,6 +330,15 @@
           render();
         } else {
           state.projects.push({name, startView:destination, rows:[], method:"markup", updated:Date.now()});
+          if (destination === "estimate") {
+            costProjectQuery = "";
+            const position = matchingProjects("estimate",true).findIndex(({i}) => i === state.projects.length - 1);
+            listPages.set("cost-projects",Math.floor(position / pageSize));
+          }
+          if (dashboardFilter === "all" || dashboardFilter === destination) {
+            const lastDashboardPage = Math.floor((projectsInEntryOrder(dashboardFilter).length - 1) / pageSize);
+            listPages.set("home",lastDashboardPage);
+          }
           focusNewItem = destination === "estimate";
           navigate(state.projects.length-1,destination);
         }
@@ -544,9 +597,10 @@
   function matchingExpenses() {
     const {name,key} = expenseSites();
     const query = normalize(expenseQuery);
-    return state.expenses.map((entry,index) => ({entry,index,site:name(entry),amounts:ExpenseRegister.amounts(entry)}))
+    const rows = state.expenses.map((entry,index) => ({entry,index,site:name(entry),amounts:ExpenseRegister.amounts(entry)}))
       .filter(({entry,site}) => (expenseSiteFilter === "all" || key(entry) === expenseSiteFilter) &&
         [entry.company, entry.invoice, entry.gstin, site, entry.paidBy, entry.remarks].some(value => normalize(value).includes(query)));
+    return sortEntries(rows,listSort.expenses,({entry}) => entry.company);
   }
 
   function exportExpenses() {
@@ -602,6 +656,7 @@
       <div class="actions">${button("newExpenseEntry","Add expense","plus","primary")}${button("exportExpenses","Export to Excel","download","outline")}${button("linkExpense","Add project as Site Ref.","folder","outline")}</div></div>
       <div class="expense-filters">
         <label class="field">Search expenses<span class="search-box">${icon("search",16)}<input id="expense-search" type="search" placeholder="Company, invoice or reference" value="${esc(expenseQuery)}"></span></label>
+        ${sortControl("expenses","Company name A–Z")}
         <label class="field">Site Ref.<select id="expense-site-filter" class="expense-link-select">${[...options].map(([value,label]) =>
           `<option value="${esc(value)}"${value === expenseSiteFilter ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
       </div>
@@ -747,6 +802,8 @@
     staffSignedIn = false;
     state = {projects:[],materials:[],expenses:[],active:0};
     listPages.clear();
+    listSort.projects = listSort.expenses = "oldest";
+    costProjectQuery = "";
     lastRailSelection = undefined;
     expenseSiteFilter = "all";
     expenseQuery = "";
@@ -1462,6 +1519,12 @@
       return;
     }
     if (!(input instanceof HTMLInputElement)) return;
+    if (input.id === "cost-project-search") {
+      costProjectQuery = input.value;
+      listPages.delete("cost-projects");
+      $("#project-list-results").innerHTML = projectList("cost-projects","estimate","Projects");
+      return;
+    }
     if (input.id === "expense-search") {
       listPages.delete("expenses");
       expenseQuery = input.value;
@@ -1512,6 +1575,18 @@
   });
   main.addEventListener("change",e => {
     const control = e.target;
+    if (control.dataset.listSort === "projects") {
+      listSort.projects = control.value;
+      listPages.delete("cost-projects");
+      $("#project-list-results").innerHTML = projectList("cost-projects","estimate","Projects");
+      return;
+    }
+    if (control.dataset.listSort === "expenses") {
+      listSort.expenses = control.value;
+      listPages.delete("expenses");
+      $("#expense-results").innerHTML = expenseResults();
+      return;
+    }
     if (control.id === "expense-site-filter") {
       listPages.delete("expenses");
       expenseSiteFilter = control.value;
