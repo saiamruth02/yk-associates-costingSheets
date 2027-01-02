@@ -279,7 +279,7 @@ globalThis.EstimateExcel = (() => {
   }
 
   function buildExpenses(entries) {
-    const widths = {serial:8,company:36,gstin:24,siteRef:32,remarks:75};
+    const widths = {serial:8,company:36,gstin:24,siteRef:45,remarks:105};
     const columns = expenses.columns.map(([key,label],i) => ({
       key,label,column:columnName(i+1),width:widths[key] ?? Math.max(15,label.length + 3),
       style:expenseStyles[expenses.columnGroup(key) || "neutral"]
@@ -296,7 +296,7 @@ globalThis.EstimateExcel = (() => {
         if (key === "gstRate" && entry.gstRate) return num(cell,Number(pricing.numberText(entry.gstRate)),style.text[stripe]);
         return str(cell,key === "siteRef" ? site : entry[key] ?? "",style.text[stripe]);
       }).join("");
-      return row(n,cells,Math.max(24,wrappedHeight(entry.company,32),wrappedHeight(site,28),wrappedHeight(entry.remarks,70)));
+      return row(n,cells,Math.max(18,wrappedHeight(entry.company,32),wrappedHeight(site,41),wrappedHeight(entry.remarks,100)));
     });
     const lastCell = columns.at(-1).column + (entries.length+1);
     return packWorkbook("Expenses",`<worksheet xmlns="${ns}">

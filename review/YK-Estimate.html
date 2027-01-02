@@ -400,12 +400,15 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-result-count { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; margin: 8px 0 5px; color: var(--muted); }
 .expense-table-wrap { overflow: auto; max-height: 62vh; }
 .expense-table { width: 100%; border-spacing: 0; font-size: 14px; }
-.expense-table th, .expense-table td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.expense-table th, .expense-table td { padding: 5px 12px; border-bottom: 1px solid var(--line); text-align: left; }
 .expense-table thead th { position: sticky; top: 0; z-index: 1; background: #eaf1ff; min-width: 100px; }
 .expense-table thead th:first-child { min-width: 56px; }
 .expense-table th[scope="row"] { min-width: 180px; overflow-wrap: anywhere; }
 .expense-row-actions { display: flex; align-items: center; gap: 4px; }
-.expense-row-actions .icon-button { width: 44px; height: 44px; }
+.expense-row-actions .icon-button { width: 36px; height: 32px; }
+@media (pointer: coarse) {
+  .expense-row-actions .icon-button { width: 44px; height: 44px; }
+}
 .expense-row-actions [data-action="deleteExpense"] { color: var(--red); }
 .pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 6px 10px; color: var(--muted); font-size: 13px; }
 .pagination .outline { width: 44px; min-height: 44px; padding: 0; flex: none; }
@@ -418,8 +421,8 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-table .expense-money { text-align: right; white-space: nowrap; }
 .expense-table [data-expense-column="company"] { min-width: 260px; }
 .expense-table [data-expense-column="gstin"] { min-width: 170px; }
-.expense-table [data-expense-column="siteRef"] { min-width: 220px; }
-.expense-table [data-expense-column="remarks"] { width: 300px; min-width: 300px; max-width: 300px; white-space: pre-wrap; }
+.expense-table [data-expense-column="siteRef"] { min-width: 320px; max-width: 320px; }
+.expense-table [data-expense-column="remarks"] { width: 460px; min-width: 460px; max-width: 460px; white-space: pre-wrap; }
 .expense-table [data-expense-group="bill"] { background: #ecf8ee; }
 .expense-table [data-expense-group="payment"] { background: #fff3e6; }
 .expense-table tbody tr:nth-child(even) { background: #edf2fa; }
@@ -497,7 +500,8 @@ dialog:has(.expense-form) {
 .open strong { overflow-wrap: anywhere; }
 .project-list-details { min-width: 0; }
 .project-serial { flex: none; min-width: 3ch; text-align: right; color: var(--muted); font-size: 12px; font-weight: 650; }
-.quotation-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.project-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.quotation-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .quotation-tag { max-width: 100%; padding: 2px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--sky); color: var(--ink); font-size: 12px; overflow-wrap: anywhere; }
 .quotation-tag > span { color: var(--muted); }
 .open b { margin-left: auto; color: var(--blue); text-align: right; }
@@ -1319,7 +1323,7 @@ globalThis.EstimateExcel = (() => {
   }
 
   function buildExpenses(entries) {
-    const widths = {serial:8,company:36,gstin:24,siteRef:32,remarks:75};
+    const widths = {serial:8,company:36,gstin:24,siteRef:45,remarks:105};
     const columns = expenses.columns.map(([key,label],i) => ({
       key,label,column:columnName(i+1),width:widths[key] ?? Math.max(15,label.length + 3),
       style:expenseStyles[expenses.columnGroup(key) || "neutral"]
@@ -1336,7 +1340,7 @@ globalThis.EstimateExcel = (() => {
         if (key === "gstRate" && entry.gstRate) return num(cell,Number(pricing.numberText(entry.gstRate)),style.text[stripe]);
         return str(cell,key === "siteRef" ? site : entry[key] ?? "",style.text[stripe]);
       }).join("");
-      return row(n,cells,Math.max(24,wrappedHeight(entry.company,32),wrappedHeight(site,28),wrappedHeight(entry.remarks,70)));
+      return row(n,cells,Math.max(18,wrappedHeight(entry.company,32),wrappedHeight(site,41),wrappedHeight(entry.remarks,100)));
     });
     const lastCell = columns.at(-1).column + (entries.length+1);
     return packWorkbook("Expenses",`<worksheet xmlns="${ns}">
@@ -1566,8 +1570,10 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       ${paging.items.map(({p,i,serial}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}>
         ${type === "estimate" ? `<span class="tile">${icon("folder",22)}</span>` : `<span class="project-serial" title="Serial number">#${serial}</span>`}
-        <span class="project-list-details"><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small>
-        ${type === "estimate" ? quotationTags(p) : ""}</span>
+        <span class="project-list-details">
+          <span class="project-title-line"><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong>${type === "estimate" ? quotationTags(p) : ""}</span>
+          <small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small>
+        </span>
         ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
       <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||

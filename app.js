@@ -213,8 +213,10 @@
       ${paging.items.map(({p,i,serial}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}>
         ${type === "estimate" ? `<span class="tile">${icon("folder",22)}</span>` : `<span class="project-serial" title="Serial number">#${serial}</span>`}
-        <span class="project-list-details"><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small>
-        ${type === "estimate" ? quotationTags(p) : ""}</span>
+        <span class="project-list-details">
+          <span class="project-title-line"><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong>${type === "estimate" ? quotationTags(p) : ""}</span>
+          <small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small>
+        </span>
         ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
       <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||
