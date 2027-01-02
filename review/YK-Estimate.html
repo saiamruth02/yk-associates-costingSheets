@@ -401,11 +401,12 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-table-wrap { overflow: auto; max-height: 62vh; }
 .expense-table { width: 100%; border-spacing: 0; font-size: 14px; }
 .expense-table th, .expense-table td { padding: 5px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+.expense-table tbody th, .expense-table tbody td { padding-block: 1px; line-height: 1.35; }
 .expense-table thead th { position: sticky; top: 0; z-index: 1; background: #eaf1ff; min-width: 100px; }
 .expense-table thead th:first-child { min-width: 56px; }
 .expense-table th[scope="row"] { min-width: 180px; overflow-wrap: anywhere; }
 .expense-row-actions { display: flex; align-items: center; gap: 4px; }
-.expense-row-actions .icon-button { width: 36px; height: 32px; }
+.expense-row-actions .icon-button { width: 32px; height: 23px; }
 @media (pointer: coarse) {
   .expense-row-actions .icon-button { width: 44px; height: 44px; }
 }
@@ -423,6 +424,8 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-table [data-expense-column="gstin"] { min-width: 170px; }
 .expense-table [data-expense-column="siteRef"] { min-width: 320px; max-width: 320px; }
 .expense-table [data-expense-column="remarks"] { width: 460px; min-width: 460px; max-width: 460px; white-space: pre-wrap; }
+.expense-table tbody [data-expense-column="siteRef"],
+.expense-table tbody [data-expense-column="remarks"] { white-space: pre-wrap; overflow-wrap: anywhere; }
 .expense-table [data-expense-group="bill"] { background: #ecf8ee; }
 .expense-table [data-expense-group="payment"] { background: #fff3e6; }
 .expense-table tbody tr:nth-child(even) { background: #edf2fa; }
@@ -1603,7 +1606,8 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
     const title = type === "expenses" ? "Expenses" : type === "estimate" ? "Cost Estimate" : "Dashboard";
     const newCost = button("new","New cost project","plus","primary");
     const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
-    const actions = type === "expenses" ? newExpense + button("linkExpense","Add from Cost Estimate","plus","outline") : type === "estimate" ? newCost : newCost + newExpense;
+    const actions = type === "expenses" ? newExpense + button("linkExpense","Add from Cost Estimate","plus","outline") :
+      type === "estimate" ? newCost : newCost + `<a class="outline" href="#expense-projects" data-action="openExpensesRegister">${icon("rupee")}Expenses</a>`;
     return `<div class="heading"><div><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
       <div class="actions">${actions}</div></div>
       ${type ? "" : `<section class="dashboard-overview" aria-label="Filter projects">
@@ -2704,6 +2708,7 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
       }
       case "projectFilter": dashboardFilter = target.dataset.filter; listPages.delete("home"); render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
       case "newExpense": projectDialog(-1,"expenses"); break;
+      case "openExpensesRegister": resetExpenseFilters(); break;
       case "newExpenseEntry": expenseDialog(); break;
       case "exportExpenses": exportExpenses(); break;
       case "editExpense": if (state.expenses[id]) expenseDialog(id); break;
@@ -3053,15 +3058,16 @@ if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
   sidebarToggle.addEventListener("click", () => {
     sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));
   });
+  function resetExpenseFilters() {
+    listPages.delete("expenses");
+    expenseSiteFilter = "all";
+    expenseQuery = "";
+    if (location.hash === "#expense-projects") render();
+  }
   workspaceNav.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link) return;
-    if (link.getAttribute("href") === "#expense-projects") {
-      listPages.delete("expenses");
-      expenseSiteFilter = "all";
-      expenseQuery = "";
-      if (location.hash === "#expense-projects") render();
-    }
+    if (link.getAttribute("href") === "#expense-projects") resetExpenseFilters();
     if (sidebarToggle.getAttribute("aria-expanded") !== "true") return;
     sidebarToggle.setAttribute("aria-expanded","false");
     sidebarToggle.focus();

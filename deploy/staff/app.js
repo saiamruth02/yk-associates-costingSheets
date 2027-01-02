@@ -231,7 +231,8 @@
     const title = type === "expenses" ? "Expenses" : type === "estimate" ? "Cost Estimate" : "Dashboard";
     const newCost = button("new","New cost project","plus","primary");
     const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
-    const actions = type === "expenses" ? newExpense + button("linkExpense","Add from Cost Estimate","plus","outline") : type === "estimate" ? newCost : newCost + newExpense;
+    const actions = type === "expenses" ? newExpense + button("linkExpense","Add from Cost Estimate","plus","outline") :
+      type === "estimate" ? newCost : newCost + `<a class="outline" href="#expense-projects" data-action="openExpensesRegister">${icon("rupee")}Expenses</a>`;
     return `<div class="heading"><div><h1>${title}</h1><span id="status" role="status">${status()}</span></div>
       <div class="actions">${actions}</div></div>
       ${type ? "" : `<section class="dashboard-overview" aria-label="Filter projects">
@@ -1332,6 +1333,7 @@
       }
       case "projectFilter": dashboardFilter = target.dataset.filter; listPages.delete("home"); render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
       case "newExpense": projectDialog(-1,"expenses"); break;
+      case "openExpensesRegister": resetExpenseFilters(); break;
       case "newExpenseEntry": expenseDialog(); break;
       case "exportExpenses": exportExpenses(); break;
       case "editExpense": if (state.expenses[id]) expenseDialog(id); break;
@@ -1681,15 +1683,16 @@
   sidebarToggle.addEventListener("click", () => {
     sidebarToggle.setAttribute("aria-expanded", String(sidebarToggle.getAttribute("aria-expanded") !== "true"));
   });
+  function resetExpenseFilters() {
+    listPages.delete("expenses");
+    expenseSiteFilter = "all";
+    expenseQuery = "";
+    if (location.hash === "#expense-projects") render();
+  }
   workspaceNav.addEventListener("click", event => {
     const link = event.target.closest("a");
     if (!link) return;
-    if (link.getAttribute("href") === "#expense-projects") {
-      listPages.delete("expenses");
-      expenseSiteFilter = "all";
-      expenseQuery = "";
-      if (location.hash === "#expense-projects") render();
-    }
+    if (link.getAttribute("href") === "#expense-projects") resetExpenseFilters();
     if (sidebarToggle.getAttribute("aria-expanded") !== "true") return;
     sidebarToggle.setAttribute("aria-expanded","false");
     sidebarToggle.focus();
