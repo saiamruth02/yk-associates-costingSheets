@@ -394,15 +394,29 @@ h2 { font-size: 16px; letter-spacing: -.018em; }
 .expense-table thead th { position: sticky; top: 0; z-index: 1; background: #eaf1ff; min-width: 100px; }
 .expense-table thead th:first-child { min-width: 56px; }
 .expense-table th[scope="row"] { min-width: 180px; overflow-wrap: anywhere; }
-.expense-edit-link { display: flex; align-items: center; gap: 6px; text-align: left; color: #1b46ae; font-weight: 650; }
-.expense-edit-link:hover { text-decoration: underline; }
-.expense-edit-link svg { width: 14px; }
-.expense-row-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.expense-row-actions .icon-button { width: 44px; height: 44px; color: var(--red); }
+.expense-row-actions { display: flex; align-items: center; gap: 4px; }
+.expense-row-actions .icon-button { width: 44px; height: 44px; }
+.expense-row-actions [data-action="deleteExpense"] { color: var(--red); }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 6px 10px; color: var(--muted); font-size: 13px; }
+.pagination .outline { width: 44px; min-height: 44px; padding: 0; flex: none; }
+.pagination .outline:disabled { opacity: .45; cursor: default; }
+.pagination [role="status"] { white-space: nowrap; }
+.item-rail .pagination { justify-content: space-between; gap: 4px; padding-inline: 0; }
+.materials-list .pagination { position: sticky; bottom: 0; background: #f8fbff; border-top: 1px solid var(--line); }
 .expense-table td { min-width: 90px; max-width: 280px; overflow-wrap: anywhere; }
 .expense-table td:first-child { min-width: 0; }
 .expense-table .expense-money { text-align: right; white-space: nowrap; }
-.expense-table tbody tr:hover { background: #ffffffad; }
+.expense-table [data-expense-column="company"] { min-width: 260px; }
+.expense-table [data-expense-column="gstin"] { min-width: 170px; }
+.expense-table [data-expense-column="siteRef"] { min-width: 220px; }
+.expense-table [data-expense-column="remarks"] { width: 300px; min-width: 300px; max-width: 300px; white-space: pre-wrap; }
+.expense-table [data-expense-group="bill"] { background: #ecf8ee; }
+.expense-table [data-expense-group="payment"] { background: #fff3e6; }
+.expense-table tbody tr:nth-child(even) { background: #edf2fa; }
+.expense-table tbody tr:nth-child(even) [data-expense-group="bill"],
+.expense-table thead [data-expense-group="bill"] { background: #def1e2; }
+.expense-table tbody tr:nth-child(even) [data-expense-group="payment"],
+.expense-table thead [data-expense-group="payment"] { background: #fbe8d4; }
 .expense-table .expense-empty { padding: 20px 12px; }
 dialog:has(.expense-form) {
   width: min(80vw,1480px);
@@ -573,7 +587,7 @@ fieldset input { accent-color: var(--blue); margin-right: 7px; }
   .actions svg { width: 15px; }
   .estimate-layout { display: flex; flex-direction: column; align-items: stretch; }
   .item-rail { position: static; display:flex; align-items: end; gap: 8px; padding: 10px; }
-  .item-list, .rail-heading { display: none; }
+  .item-list, .rail-heading, .item-rail .pagination { display: none; }
   .mobile-items { display: block; width: 100%; font-size: 12px; font-weight: 620; }
   #item-select { display:block; padding-inline: 7px; font-size: 16px; }
   .add-item { width: auto; min-width: max-content; margin: 0; min-height: 42px; }

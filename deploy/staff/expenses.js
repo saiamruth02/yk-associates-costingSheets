@@ -15,6 +15,9 @@ globalThis.ExpenseRegister = (() => {
     ["serial","S.No."], ...fields.slice(0,6), ["gross","Bill amount (with GST)"],
     ...fields.slice(6,8), ["balance","Balance to pay"], ...fields.slice(8)
   ];
+  const billFields = new Set(["billDate","invoice","gstin","billAmount","gstRate","gross"]);
+  const paymentFields = new Set(["paidAmount","paidDate","balance","paymentMode","paidBy"]);
+  const columnGroup = key => billFields.has(key) ? "bill" : paymentFields.has(key) ? "payment" : "";
   const moneyFields = new Set(["billAmount","gross","paidAmount","balance"]);
 
   function hundredths(value, max, allowBlank) {
@@ -40,6 +43,6 @@ globalThis.ExpenseRegister = (() => {
       entry.company.trim() && !amounts(entry).invalid;
   }
 
-  return {fields,columns,moneyFields,amounts,valid};
+  return {fields,columns,columnGroup,moneyFields,amounts,valid};
 })();
 if (typeof module !== "undefined") module.exports = globalThis.ExpenseRegister;

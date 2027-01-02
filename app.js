@@ -76,15 +76,15 @@
     ["22 gauge · 600 × 400 mm", "24 gauge · 400 × 250 mm"], ["19 mm · closed cell"], ["300 × 300 mm · 4-way"]
   ];
   state.materials ??= hosted ? [] : Costing.demo().rows.map((row, index) => ({name:row.name, specifications:demoSpecifications[index]}));
-  const projectRoutes = {estimate:"#estimate", expenses:"#estimate/expenses", summary:"#estimate/summary"};
+  const projectRoutes = {estimate:"#estimate", expenses:"#estimate/expenses", summary:"#estimate/summary", "project-materials":"#estimate/materials"};
   const estimateLists = {"cost-projects":"estimate", "expense-projects":"expenses"};
   function page() {
-    if (location.hash === "#materials") return "materials";
     const route = location.hash.slice(1);
     if (Object.hasOwn(estimateLists,route)) return route;
     if (current() && location.hash === projectRoutes.estimate) return "estimate";
     if (location.hash === projectRoutes.expenses) return "expense-projects";
     if (current() && location.hash === projectRoutes.summary) return "summary";
+    if (current() && location.hash === projectRoutes["project-materials"]) return "project-materials";
     return "home";
   }
   const catalogMatch = name => state.materials.find(material => normalize(material.name) === normalize(name));
@@ -153,6 +153,25 @@
   let dashboardFilter = "all";
   let focusExpensesHeading = false;
   let expenseSiteFilter = "all", expenseQuery = "";
+  const listPages = new Map();
+  const pageSize = 15;
+  let lastRailSelection;
+  function paginate(items, key, label, size = pageSize) {
+    const last = Math.max(0,Math.ceil(items.length / size) - 1);
+    const pageIndex = Math.min(last,Math.max(0,listPages.get(key) ?? 0));
+    listPages.set(key,pageIndex);
+    const start = pageIndex * size;
+    const attrs = `data-list="${key}"`;
+    return {
+      items:items.slice(start,start + size),
+      controls:last ? `<div class="pagination" role="group" aria-label="${label} pages">
+        ${button("pageList","","left","outline",`${attrs} data-step="-1" aria-label="Previous page"${pageIndex === 0 ? " disabled" : ""}`)}
+        <span tabindex="-1" role="status">${start + 1}–${Math.min(start + size,items.length)} of ${items.length}</span>
+        ${button("pageList","","right","outline",`${attrs} data-step="1" aria-label="Next page"${pageIndex === last ? " disabled" : ""}`)}
+      </div>` : ""
+    };
+  }
+
   function homeView(view) {
     const all = projectsByRecent();
     const sections = [["all","All projects","folder"],["estimate","Cost estimates","sheet"],["expenses","Expenses","rupee"]];
@@ -160,6 +179,7 @@
     const type = estimateLists[view];
     const filter = type ?? dashboardFilter;
     const projects = matching(filter);
+    const paging = paginate(projects,view,"Projects");
     const title = type === "expenses" ? "Expenses" : type === "estimate" ? "Cost Estimate" : "Dashboard";
     const newCost = button("new","New cost project","plus","primary");
     const newExpense = button("newExpense","New expense project","plus",type ? "primary" : "outline");
@@ -171,16 +191,17 @@
         <span class="tile ${type === "expenses" ? "installation" : "material"}">${icon(symbol,18)}</span><span>${label}</span><strong>${matching(type).length}</strong>
       </button>`).join("")}
       </section>`}<section class="panel"><div class="toolbar"><h2>${type ? "Projects" : sections.find(([name]) => name === filter)[1]} <span class="count">${projects.length}</span></h2></div>
-      ${projects.map(({p,i}) => `<div class="project">
+      ${paging.items.map(({p,i}) => `<div class="project">
       <button class="open" data-action="open" data-id="${i}" ${filter === "expenses" ? 'data-destination="expenses"' : ""}><span class="tile">${icon("folder",22)}</span>
         <span><strong>${esc(p.name)}${p.sample ? ' <em>Sample</em>' : ""}</strong><small>${filter === "expenses" ? projectType(p) === "estimate" ? "Linked to Cost Estimate" : "Expense project" : `${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}`}</small></span>
         ${filter !== "expenses" && projectType(p) === "estimate" ? `<b>${money(projectPrice(p).selling)}</b>` : ""}${icon("right")}</button>
       <div class="project-row-actions">${type === "estimate" ? expenseAction(p,i) : ""}
       ${small("projectMenu","Project actions","more",`data-id="${i}"`)}</div></div>`).join("") ||
-      `<div class="empty">${type === "expenses" ? "Create an expense project or add one from Cost Estimate." : "No projects in this view yet."}</div>`}</section>
+      `<div class="empty">${type === "expenses" ? "Create an expense project or add one from Cost Estimate." : "No projects in this view yet."}</div>`}${paging.controls}</section>
       <p class="footnote">${icon("info",16)} ${hosted ? "Projects and materials are saved to the shared YK Associates workspace." : "Projects are stored in this browser only. Clearing site data removes them."}</p>`;
   }
   function navigate(index, destination = "estimate") {
+    if (state.active !== index) listPages.delete("summary");
     if (state.active !== index || page() !== "estimate") selected = 0;
     state.active = index;
     let hash = projectRoutes[destination];
@@ -189,6 +210,7 @@
       project.expenseSiteId ??= crypto.randomUUID();
       expenseSiteFilter = "project:" + project.expenseSiteId;
       expenseQuery = "";
+      listPages.delete("expenses");
       focusExpensesHeading = true;
       hash = "#expense-projects";
     }
@@ -286,14 +308,17 @@
     if (price.error) return notify(price.error);
     if (!price.base) return notify("Project total exceeds the supported range.");
     try {
-      const url = URL.createObjectURL(EstimateExcel.build(p,list,price.base,logo));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url),30000);
+      downloadWorkbook(EstimateExcel.build(p,list,price.base,logo),p.name.replace(/[\\/:*?"<>|]/g,"-") + " - Cost Estimate.xlsx");
       notify("Excel file prepared.");
     } catch { notify("Could not create the Excel file. Your estimate is unchanged."); }
+  }
+  function downloadWorkbook(workbook,filename) {
+    const url = URL.createObjectURL(workbook);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
   }
   const itemName = row => row.name.trim() || "Untitled item";
   function groupItems(rows) {
@@ -423,7 +448,12 @@
     const list = results(project), groups = groupItems(project.rows);
     const group = groups.find(indexes => indexes.includes(selected)) || [];
     const row = project.rows[selected], result = list[selected];
-    const itemList = groups.map(indexes => {
+    if (row !== lastRailSelection) {
+      lastRailSelection = row;
+      listPages.set("items",Math.floor(Math.max(0,groups.indexOf(group)) / 8));
+    }
+    const paging = paginate(groups,"items","Estimate items",8);
+    const itemList = paging.items.map(indexes => {
       const index = indexes[0], item = project.rows[index];
       return `<button class="item-entry" data-action="selectItem" data-id="${index}" aria-pressed="${indexes.includes(selected)}"><span><strong>${esc(itemName(item))}</strong><small>${esc(indexes.length > 1 ? indexes.length + " material details" : item.specification || "")}</small></span><span class="item-amount">${money(groupTotal(list,indexes))}</span></button>`;
     }).join("");
@@ -437,7 +467,7 @@
       ${projectHeader(project)}
       <div class="estimate-layout${row ? "" : " empty-estimate"}">
       ${row ? `<aside class="panel item-rail" aria-label="Estimate items"><div class="rail-heading"><h2>Items <span class="count">${groups.length}</span></h2></div>
-      <div class="item-list">${itemList}</div>
+      <div class="item-list">${itemList}</div>${paging.controls}
       <label class="mobile-items">Editing item<select id="item-select">${groups.map(indexes => `<option value="${indexes[0]}" ${indexes.includes(selected) ? "selected" : ""}>${esc(itemName(project.rows[indexes[0]]))}</option>`).join("")}</select></label>
       ${button("add","Add item","plus","outline add-item")}</aside>` : ""}
       <div class="item-editor">
@@ -462,28 +492,34 @@
       </div></div></div>${summary(project)}</div>`;
   }
 
+  const sortedMaterials = () => state.materials.map((material,index) => ({material,index}))
+    .sort((a,b) => a.material.name.localeCompare(b.material.name));
+
   function catalogList() {
     const query = normalize(catalogQuery);
-    const entries = state.materials.map((material,index) => ({material,index})).filter(({material}) =>
-      [material.name,...material.specifications].some(value => normalize(value).includes(query))).sort((a,b) => a.material.name.localeCompare(b.material.name));
+    const entries = sortedMaterials().filter(({material}) =>
+      [material.name,...material.specifications].some(value => normalize(value).includes(query)));
     if (!entries.length) return `<div class="empty"><span class="tile">${icon(query ? "search" : "box",24)}</span>
       <h2>${query ? "No matching materials" : "Add your first material"}</h2>${query ? button("clearSearch","Clear search","","outline") : button("newMaterial","Add material","plus","primary")}</div>`;
-    return entries.map(({material,index}) => `<button class="catalog-entry" data-action="editMaterial" data-id="${index}">
+    const paging = paginate(entries,"materials","Materials");
+    return paging.items.map(({material,index}) => `<button class="catalog-entry" data-action="editMaterial" data-id="${index}">
       <span class="tile">${icon("box",18)}</span><span class="catalog-text"><strong>${esc(material.name)}</strong>
       <small>${material.specifications.length ? material.specifications.length + " material detail" + (material.specifications.length === 1 ? "" : "s") : "No material details"}</small></span>
-      <span class="spec-tags">${material.specifications.slice(0,2).map(value => `<span>${esc(value)}</span>`).join("")}${material.specifications.length > 2 ? `<span>+${material.specifications.length - 2}</span>` : ""}</span>${icon("right",18)}</button>`).join("");
+      <span class="spec-tags">${material.specifications.slice(0,2).map(value => `<span>${esc(value)}</span>`).join("")}${material.specifications.length > 2 ? `<span>+${material.specifications.length - 2}</span>` : ""}</span>${icon("right",18)}</button>`).join("") + paging.controls;
   }
 
   function projectOverviewList() {
     const query = normalize(projectQuery);
     const projects = projectsByRecent().filter(({p}) => normalize(p.name).includes(query));
     if (!projects.length) return `<p class="project-overview-empty">${state.projects.length ? "No matching projects." : "No projects yet."}</p>`;
-    return projects.map(({p,i}) => `<button type="button" class="project-overview-entry" data-action="open" data-id="${i}">
-      <span><strong>${esc(p.name)}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}</small></span>${icon("right",16)}</button>`).join("");
+    const paging = paginate(projects,"project-overview","Project overview");
+    return paging.items.map(({p,i}) => `<button type="button" class="project-overview-entry" data-action="open" data-id="${i}">
+      <span><strong>${esc(p.name)}</strong><small>${p.rows.length} line item${p.rows.length === 1 ? "" : "s"}</small></span>${icon("right",16)}</button>`).join("") + paging.controls;
   }
 
   function catalogView() {
-    return `<div class="heading catalog-heading"><div><h1>Materials</h1><span id="status" role="status">${status()}</span></div>${button("newMaterial","Add material","plus","primary")}</div>
+    return `<div class="heading catalog-heading"><div><h1>Materials</h1><span id="status" role="status">${status()}</span></div>
+      <div class="actions"><a class="outline" href="${projectRoutes.estimate}">Back to estimate</a>${button("newMaterial","Add material","plus","primary")}</div></div>
       <div class="materials-layout">
       <section class="panel catalog-panel" aria-labelledby="material-library-heading"><div class="catalog-toolbar"><h2 id="material-library-heading">Material library <span class="count">${state.materials.length}</span></h2>
       <div class="search-box">${icon("search",18)}<input id="catalog-search" type="search" aria-label="Search materials and their details" placeholder="Search materials" value="${esc(catalogQuery)}"></div></div>
@@ -505,13 +541,28 @@
     return {sites,name,key};
   }
 
-  function expenseResults() {
+  function matchingExpenses() {
     const {name,key} = expenseSites();
     const query = normalize(expenseQuery);
-    const rows = state.expenses.map((entry,index) => ({entry,index,site:name(entry),amounts:ExpenseRegister.amounts(entry)}))
+    return state.expenses.map((entry,index) => ({entry,index,site:name(entry),amounts:ExpenseRegister.amounts(entry)}))
       .filter(({entry,site}) => (expenseSiteFilter === "all" || key(entry) === expenseSiteFilter) &&
-        [entry.company, entry.invoice, entry.gstin, site, entry.paidBy, entry.remarks].some(value => normalize(value).includes(query)))
-      .sort((a,b) => b.entry.billDate.localeCompare(a.entry.billDate) || b.index-a.index);
+        [entry.company, entry.invoice, entry.gstin, site, entry.paidBy, entry.remarks].some(value => normalize(value).includes(query)));
+  }
+
+  function exportExpenses() {
+    const rows = matchingExpenses();
+    if (!rows.length) return notify("No expenses match the current filters.");
+    try {
+      downloadWorkbook(EstimateExcel.buildExpenses(rows),"YK Associates - Expenses.xlsx");
+      notify("Excel file prepared.");
+    } catch { notify("Could not create the Excel file."); }
+  }
+
+  const expenseColumnAttrs = key => `data-expense-column="${key}" data-expense-group="${ExpenseRegister.columnGroup(key)}"`;
+
+  function expenseResults() {
+    const rows = matchingExpenses();
+    const paging = paginate(rows,"expenses","Expenses");
     const totals = rows.reduce((sum,{amounts}) => ({
       gross:sum.gross + amounts.gross, paid:sum.paid + amounts.paidAmount, balance:sum.balance + amounts.balance
     }),{gross:0,paid:0,balance:0});
@@ -522,20 +573,20 @@
       </dl>
       <div class="expense-result-count"><span role="status">${rows.length} ${rows.length === 1 ? "expense" : "expenses"}</span><span>Scroll sideways for all columns</span></div>
       <div class="panel expense-table-wrap" tabindex="0" role="region" aria-label="Expense register, scroll horizontally to see all columns">
-        <table class="expense-table"><thead><tr>${ExpenseRegister.columns.map(([,label]) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>
-        <tbody>${rows.map(({entry,index,site,amounts}) => `<tr>${ExpenseRegister.columns.map(([field]) => {
-          if (field === "company") return `<th scope="row"><div class="expense-row-actions">
-            ${button("editExpense",esc(entry.company),"edit","expense-edit-link",`data-id="${index}" aria-label="Edit ${esc(entry.company)} expense"`)}
-            ${small("deleteExpense","Delete expense for " + esc(entry.company),"trash",`data-id="${index}"`)}
-          </div></th>`;
+        <table class="expense-table"><thead><tr>${ExpenseRegister.columns.map(([field,label]) => `<th scope="col" ${expenseColumnAttrs(field)}>${esc(label)}</th>`).join("")}<th scope="col">Actions</th></tr></thead>
+        <tbody>${paging.items.map(({entry,index,site,amounts}) => `<tr>${ExpenseRegister.columns.map(([field]) => {
+          if (field === "company") return `<th scope="row" ${expenseColumnAttrs(field)}>${esc(entry.company)}</th>`;
           const value = field === "serial" ? index + 1 : field === "siteRef" ? site :
             ExpenseRegister.moneyFields.has(field) ? money(amounts[field]) :
             field === "gstRate" && entry.gstRate ? entry.gstRate + "%" : entry[field];
-          return `<td${ExpenseRegister.moneyFields.has(field) ? ' class="expense-money"' : ""}>${esc(value || "—")}</td>`;
-        }).join("")}</tr>`).join("")}
-        ${rows.length ? "" : `<tr><td colspan="${ExpenseRegister.columns.length}" class="expense-empty"><strong>${state.expenses.length ? "No expenses match these filters." : "No expenses yet."}</strong></td></tr>`}
+          return `<td ${expenseColumnAttrs(field)}${ExpenseRegister.moneyFields.has(field) ? ' class="expense-money"' : ""}>${esc(value || "—")}</td>`;
+        }).join("")}<td><div class="expense-row-actions">
+          ${small("editExpense","Edit expense for " + esc(entry.company),"edit",`data-id="${index}"`)}
+          ${small("deleteExpense","Delete expense for " + esc(entry.company),"trash",`data-id="${index}"`)}
+        </div></td></tr>`).join("")}
+        ${rows.length ? "" : `<tr><td colspan="${ExpenseRegister.columns.length + 1}" class="expense-empty"><strong>${state.expenses.length ? "No expenses match these filters." : "No expenses yet."}</strong></td></tr>`}
         </tbody></table>
-      </div>`;
+      </div>${paging.controls}`;
   }
 
   function expensesView() {
@@ -548,7 +599,7 @@
     if (!options.has(expenseSiteFilter)) expenseSiteFilter = "all";
     return `<div class="heading expense-heading"><div><h1 id="expenses-heading" tabindex="-1">Expenses</h1>
       <p>Company-wide supplier bills and payments</p><span id="status" role="status">${status()}</span></div>
-      <div class="actions">${button("newExpenseEntry","Add expense","plus","primary")}${button("linkExpense","Add project as Site Ref.","folder","outline")}</div></div>
+      <div class="actions">${button("newExpenseEntry","Add expense","plus","primary")}${button("exportExpenses","Export to Excel","download","outline")}${button("linkExpense","Add project as Site Ref.","folder","outline")}</div></div>
       <div class="expense-filters">
         <label class="field">Search expenses<span class="search-box">${icon("search",16)}<input id="expense-search" type="search" placeholder="Company, invoice or reference" value="${esc(expenseQuery)}"></span></label>
         <label class="field">Site Ref.<select id="expense-site-filter" class="expense-link-select">${[...options].map(([value,label]) =>
@@ -618,7 +669,11 @@
         draft.siteRef = selection.p.name;
       } else delete draft.projectId;
       if (existing) state.expenses[index] = draft;
-      else state.expenses.push(draft);
+      else {
+        state.expenses.push(draft);
+        const position = matchingExpenses().findIndex(({entry}) => entry === draft);
+        if (position >= 0) listPages.set("expenses",Math.floor(position / pageSize));
+      }
       modal.close();
       save(false);
       render();
@@ -632,8 +687,8 @@
       const raw = row[key] ?? "";
       return raw === "" ? "—" : isRate(key,row) ? esc(raw) + "%" : "₹" + esc(raw);
     };
-    const entries = project.rows.map((row,index) => {
-      const result = list[index];
+    const paging = paginate(project.rows.map((row,index) => ({row,result:list[index]})),"summary","Summary");
+    const entries = paging.items.map(({row,result}) => {
       return `<tr>
         <th scope="row">${esc(itemName(row))}</th><td>${esc(row.make || "—")}</td><td>${esc(row.specification || "—")}</td>
         <td>${esc(measure(row,"material"))}</td><td>${esc(quantity(row,"material"))}</td><td>${money(result.amounts.cost)}</td><td>${margin(row,"materialRate")}</td><td>${money(result.material)}</td>
@@ -650,7 +705,7 @@
         <tbody>${entries}</tbody><tfoot><tr><th scope="row" colspan="7">Project total</th><td>${money(total?.material)}</td>
           <td colspan="2"></td><td>${money(total?.installation)}</td><td>${money(total?.selling)}</td></tr>
         ${total && Number(numberText(project.overhead ?? "")) > 0 && !price.error ? `<tr><th scope="row" colspan="11">Project Overhead (${esc(project.overhead)}%)</th><td>${money(price.overhead)}</td></tr>
-          <tr><th scope="row" colspan="11">Project selling price</th><td>${money(price.selling)}</td></tr>` : ""}</tfoot></table></div>
+          <tr><th scope="row" colspan="11">Project selling price</th><td>${money(price.selling)}</td></tr>` : ""}</tfoot></table></div>${paging.controls}
         <p class="summary-caption">Costs show quantity × rate. Subtotals include charges and margin. Scroll to see all columns.</p>
         ${price.error || !total ? `<p class="summary-error" role="status">${esc(price.error || "Check invalid amounts in the estimate to calculate totals.")}</p>` : ""}`
       : `<section class="panel empty summary-empty"><h2>No items yet</h2><p>Add an item to this project to see its summary.</p></section>`}`;
@@ -691,6 +746,8 @@
     staffProfile = null;
     staffSignedIn = false;
     state = {projects:[],materials:[],expenses:[],active:0};
+    listPages.clear();
+    lastRailSelection = undefined;
     expenseSiteFilter = "all";
     expenseQuery = "";
     selected = 0;
@@ -909,11 +966,12 @@
     }
     const view = page();
     const projectOpen = Object.hasOwn(projectRoutes,view);
-    document.querySelectorAll("[data-project-nav], [data-project-summary]").forEach(link => { link.hidden = !projectOpen; });
+    workspaceNav.querySelectorAll("[data-project-nav]").forEach(link => { link.hidden = !projectOpen; });
     const activeHref = view === "estimate" ? "#cost-projects" : view === "expenses" ? "#expense-projects" : projectRoutes[view] ?? "#" + view;
     workspaceNav.querySelectorAll("a").forEach(a => a.getAttribute("href") === activeHref ? a.setAttribute("aria-current","page") : a.removeAttribute("aria-current"));
     document.title = (activeHref === "#cost-projects" ? "Cost Estimate" : activeHref === "#expense-projects" ? "Expenses" : view === "home" ? "Dashboard" : view === "summary" ? "Summary" : "Materials") + " | YK Associates";
-    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expense-projects" ? expensesView() : view === "summary" ? summaryView(current()) : view === "materials" ? catalogView() : homeView(view);
+    main.innerHTML = view === "estimate" ? estimateView(current()) : view === "expense-projects" ? expensesView() :
+      view === "summary" ? summaryView(current()) : view === "project-materials" ? catalogView() : homeView(view);
     if (focusExpensesHeading) {
       focusExpensesHeading = false;
       $("#expenses-heading")?.focus();
@@ -1085,10 +1143,12 @@
         if (material) state.materials[index] = entry;
         else state.materials.push(entry);
         catalogQuery = "";
+        const savedIndex = material ? index : state.materials.length-1;
+        const position = sortedMaterials().findIndex(({index}) => index === savedIndex);
+        listPages.set("materials",Math.floor(position / pageSize));
         modal.close();
         const saved = save(false);
         render();
-        const savedIndex = material ? index : state.materials.length-1;
         $(`[data-action=editMaterial][data-id="${savedIndex}"]`)?.focus();
         if (saved) notify("Material saved.");
       });
@@ -1198,9 +1258,18 @@
           <p>Type a measuring unit and enter its quantity and rate. Add a material detail to cost another size or gauge under the same item.</p>
           <p>${hosted ? "Projects are saved to the shared workspace." : "Projects are saved in this browser."} Excel exports are separate copies.</p>`);
         break;
-      case "projectFilter": dashboardFilter = target.dataset.filter; render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
+      case "pageList": {
+        const {list,step} = target.dataset;
+        listPages.set(list,(listPages.get(list) ?? 0) + Number(step));
+        render();
+        const control = main.querySelector(`[data-action="pageList"][data-list="${CSS.escape(list)}"][data-step="${CSS.escape(step)}"]`);
+        (control?.disabled ? control.parentElement.querySelector('[role="status"]') : control)?.focus({preventScroll:true});
+        break;
+      }
+      case "projectFilter": dashboardFilter = target.dataset.filter; listPages.delete("home"); render(); main.querySelector('[aria-pressed="true"]')?.focus(); break;
       case "newExpense": projectDialog(-1,"expenses"); break;
       case "newExpenseEntry": expenseDialog(); break;
+      case "exportExpenses": exportExpenses(); break;
       case "editExpense": if (state.expenses[id]) expenseDialog(id); break;
       case "deleteExpense": {
         const entry = state.expenses[id];
@@ -1222,8 +1291,9 @@
       case "rename": projectDialog(id); break;
       case "open": {
         const project = state.projects[id];
+        const view = page();
         if (project) navigate(id,target.dataset.destination === "expenses" && hasExpenses(project)
-          ? "expenses" : Object.hasOwn(projectRoutes,page()) ? page() : projectType(project));
+          ? "expenses" : Object.hasOwn(projectRoutes,view) && view !== "project-materials" ? view : projectType(project));
         break;
       }
       case "switch": {
@@ -1324,6 +1394,7 @@
         },true);
         break;
       case "clearSearch":
+        listPages.delete("materials");
         catalogQuery = ""; $("#catalog-search").value = ""; $("#catalog-list").innerHTML = catalogList(); $("#catalog-search").focus();
         break;
       case "picker": {
@@ -1392,6 +1463,7 @@
     }
     if (!(input instanceof HTMLInputElement)) return;
     if (input.id === "expense-search") {
+      listPages.delete("expenses");
       expenseQuery = input.value;
       $("#expense-results").innerHTML = expenseResults();
       return;
@@ -1401,11 +1473,13 @@
       return;
     }
     if (input.id === "catalog-search") {
+      listPages.delete("materials");
       catalogQuery = input.value;
       $("#catalog-list").innerHTML = catalogList();
       return;
     }
     if (input.id === "project-search") {
+      listPages.delete("project-overview");
       projectQuery = input.value;
       $("#project-overview-list").innerHTML = projectOverviewList();
       return;
@@ -1439,6 +1513,7 @@
   main.addEventListener("change",e => {
     const control = e.target;
     if (control.id === "expense-site-filter") {
+      listPages.delete("expenses");
       expenseSiteFilter = control.value;
       $("#expense-results").innerHTML = expenseResults();
       return;
@@ -1528,6 +1603,7 @@
     const link = event.target.closest("a");
     if (!link) return;
     if (link.getAttribute("href") === "#expense-projects") {
+      listPages.delete("expenses");
       expenseSiteFilter = "all";
       expenseQuery = "";
       if (location.hash === "#expense-projects") render();

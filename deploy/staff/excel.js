@@ -3,6 +3,7 @@
 // A browser-side OOXML export. All user text is stored as inline strings, never formulas.
 globalThis.EstimateExcel = (() => {
   const pricing = typeof module === "undefined" ? globalThis.Costing : require("./costing");
+  const expenses = typeof module === "undefined" ? globalThis.ExpenseRegister : require("./expenses");
   const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
   const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -18,6 +19,11 @@ globalThis.EstimateExcel = (() => {
   const cellStyle = {
     text: 0, title: 1, project: 2, header: 3, cost: 4, combined: 5, totalLabel: 6, totalCost: 7, number: 8
   };
+  const expenseStyles = {
+    neutral:{text:[0,9],header:3},
+    bill:{text:[10,11],money:[12,13],header:11},
+    payment:{text:[14,15],money:[16,17],header:15}
+  };
 
   function styles() {
     const fonts = [
@@ -25,13 +31,15 @@ globalThis.EstimateExcel = (() => {
       ["FFFFFF", 10, true], ["006456", 10, true]
     ].map(([color, size, bold]) =>
       `<font>${bold ? "<b/>" : ""}<sz val="${size}"/><color rgb="FF${color}"/><name val="Helvetica Neue"/></font>`);
-    const fills = ["174F9A","E8F2FF","E0F5ED"].map(color =>
+    const fills = ["174F9A","E8F2FF","E0F5ED","EDF2FA","ECF8EE","DEF1E2","FFF3E6","FBE8D4"].map(color =>
       `<fill><patternFill patternType="solid"><fgColor rgb="FF${color}"/><bgColor indexed="64"/></patternFill></fill>`);
     const xf = (font, fill = 0, format = 0, align = "left") =>
       `<xf fontId="${font}" fillId="${fill}" numFmtId="${format}" borderId="0" xfId="0" applyAlignment="1" applyFont="1" applyFill="1" applyNumberFormat="1"><alignment horizontal="${align}" vertical="center" wrapText="1"/></xf>`;
     const fmts = [
       xf(0), xf(1), xf(2), xf(3,2), xf(0,0,currency,"right"), xf(2,3,currency,"right"),
-      xf(4,4), xf(4,4,currency,"right"), xf(0,0,0,"right")
+      xf(4,4), xf(4,4,currency,"right"), xf(0,0,0,"right"),
+      xf(0,5), xf(0,6), xf(0,7), xf(0,6,currency,"right"), xf(0,7,currency,"right"),
+      xf(0,8), xf(0,9), xf(0,8,currency,"right"), xf(0,9,currency,"right")
     ];
     return `<styleSheet xmlns="${ns}"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;₹&quot;#,##0.00"/></numFmts>
       <fonts count="${fonts.length}">${fonts.join("")}</fonts>
@@ -251,20 +259,52 @@ globalThis.EstimateExcel = (() => {
     };
   }
 
-  function build(project,results,total,logo) {
+  function packWorkbook(sheetName,worksheet,logo) {
     const pkg = "http://schemas.openxmlformats.org/package/2006";
     const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
     const withLogo = Boolean(logo?.byteLength);
     return zip({
       "[Content_Types].xml":`<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${withLogo ? '<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ""}<Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/></Types>`,
       "_rels/.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-      "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Cost Estimate" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+      "xl/workbook.xml":`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${sheetName}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
       "xl/_rels/workbook.xml.rels":`<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
       "xl/styles.xml":styles(),
-      "xl/worksheets/sheet1.xml":sheet(project,results,total,withLogo),
+      "xl/worksheets/sheet1.xml":worksheet,
       ...(withLogo ? logoParts(logo,pkg) : {})
     });
   }
-  return {build};
+
+  function build(project,results,total,logo) {
+    return packWorkbook("Cost Estimate",sheet(project,results,total,Boolean(logo?.byteLength)),logo);
+  }
+
+  function buildExpenses(entries) {
+    const widths = {serial:8,company:36,gstin:24,siteRef:32,remarks:75};
+    const columns = expenses.columns.map(([key,label],i) => ({
+      key,label,column:columnName(i+1),width:widths[key] ?? Math.max(15,label.length + 3),
+      style:expenseStyles[expenses.columnGroup(key) || "neutral"]
+    }));
+    const cols = columns.map(({width},i) => `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join("");
+    const header = row(1,columns.map(({column,label,style}) => str(column+"1",label,style.header)).join(""),28);
+    const rows = entries.map(({entry,index,site,amounts},i) => {
+      const n = i+2;
+      const stripe = i % 2;
+      const cells = columns.map(({key,column,style}) => {
+        const cell = column+n;
+        if (key === "serial") return num(cell,index+1,style.text[stripe]);
+        if (expenses.moneyFields.has(key)) return num(cell,amounts[key]/100,style.money[stripe]);
+        if (key === "gstRate" && entry.gstRate) return num(cell,Number(pricing.numberText(entry.gstRate)),style.text[stripe]);
+        return str(cell,key === "siteRef" ? site : entry[key] ?? "",style.text[stripe]);
+      }).join("");
+      return row(n,cells,Math.max(24,wrappedHeight(entry.company,32),wrappedHeight(site,28),wrappedHeight(entry.remarks,70)));
+    });
+    const lastCell = columns.at(-1).column + (entries.length+1);
+    return packWorkbook("Expenses",`<worksheet xmlns="${ns}">
+      <sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+      <cols>${cols}</cols><sheetData>${header}${rows.join("")}</sheetData>
+      <autoFilter ref="A1:${lastCell}"/></worksheet>`);
+  }
+
+  return {build,buildExpenses};
 })();
 if (typeof module !== "undefined") module.exports = globalThis.EstimateExcel;
