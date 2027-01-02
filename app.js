@@ -304,8 +304,13 @@
     popup.innerHTML = content;
     popup.hidden = false;
     const pos = owner.getBoundingClientRect();
-    popup.style.left = Math.max(10,Math.min(innerWidth-popup.offsetWidth-12, pos.left + (pos.left > innerWidth/2 ? pos.width-popup.offsetWidth : 0))) + "px";
-    popup.style.top = (pos.bottom+popup.offsetHeight+12 > innerHeight ? Math.max(10,pos.top-popup.offsetHeight-4) : pos.bottom+4) + "px";
+    const scale = Number.parseFloat(getComputedStyle(document.body).zoom) || 1;
+    const viewportWidth = innerWidth / scale, viewportHeight = innerHeight / scale;
+    const left = pos.left / scale, right = pos.right / scale;
+    const top = pos.top / scale, bottom = pos.bottom / scale;
+    const alignedLeft = left > viewportWidth / 2 ? right - popup.offsetWidth : left;
+    popup.style.left = Math.max(10,Math.min(viewportWidth - popup.offsetWidth - 12,alignedLeft)) + "px";
+    popup.style.top = (bottom + popup.offsetHeight + 12 > viewportHeight ? Math.max(10,top - popup.offsetHeight - 4) : bottom + 4) + "px";
     popup.querySelector("button").focus({preventScroll:true});
   }
   function dialog(title, body, submit = "", fn = null, danger = false) {
